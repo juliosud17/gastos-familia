@@ -7,6 +7,8 @@
 
 const MODELO_CLAUDE = 'claude-sonnet-5-5'
 const MODELO_GPT = 'gpt-4o-mini'
+// Notas fiscais têm letra miúda e muitas colunas: usa um modelo mais forte (se não existir na conta, cai no MODELO_GPT)
+const MODELO_GPT_NOTA = 'gpt-4.1'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -42,7 +44,15 @@ ${lista}
 - Itens que não são da confeitaria (carne, limpeza, higiene, bebidas para casa, etc.) ficam com insumo_id null.
 - Marcas diferentes do mesmo produto contam como o mesmo insumo.
 - Se não der para ler um número com segurança, não invente: deixe null.
-- data no formato AAAA-MM-DD, se aparecer na nota.`
+- data no formato AAAA-MM-DD, se aparecer na nota.
+Dicas de leitura:
+- A foto pode estar de lado ou de cabeça para baixo: gire mentalmente e leia na orientação certa.
+- DANFE (NF-e, folha A4 com colunas CODIGO | DESCRIÇÃO | NCM | CST | CFOP | UNID | QTD | VLR.UNIT | DESC | VLR.TOTAL | BC ICMS | VLR.ICMS…):
+  o valor pago no item é a coluna VLR.TOTAL (= QTD × VLR.UNIT − DESC). NÃO use BC ICMS, VLR.ICMS nem as alíquotas.
+  Ignore o código, o NCM, o CST e o CFOP (não são quantidades nem valores). Confira: QTD × VLR.UNIT deve dar o VLR.TOTAL.
+- Cupom (NFC-e): a linha costuma ser "código descrição qtd UN x valor_unit valor_total".
+- total = "VALOR TOTAL DA NOTA" / "VALOR A PAGAR". Se houver frete ("VALOR DO FRETE") maior que zero, devolva em frete.
+- Leia linha por linha, sem pular nenhuma; a soma dos itens + frete − descontos deve bater com o total.`
   const ferramenta = {
     name: 'nota_lida',
     description: 'Itens lidos da nota do mercado',
@@ -96,7 +106,15 @@ Regras:
   "SAB" = sabão/sabonete pelo contexto, "PAP HIG" = papel higiênico, "REFRIG" = refrigerante, "FGO" = frango, "CX" = caixa).
   Para esses, insumo_id e quantidade_insumo ficam null.
 - Se não der para ler um número com segurança, não invente: deixe null.
-- data no formato AAAA-MM-DD, se aparecer. forma_pagamento: como foi pago, se aparecer (dinheiro, débito, crédito, pix).`
+- data no formato AAAA-MM-DD, se aparecer. forma_pagamento: como foi pago, se aparecer (dinheiro, débito, crédito, pix).
+Dicas de leitura:
+- A foto pode estar de lado ou de cabeça para baixo: gire mentalmente e leia na orientação certa.
+- DANFE (NF-e, folha A4 com colunas CODIGO | DESCRIÇÃO | NCM | CST | CFOP | UNID | QTD | VLR.UNIT | DESC | VLR.TOTAL | BC ICMS | VLR.ICMS…):
+  o valor pago no item é a coluna VLR.TOTAL (= QTD × VLR.UNIT − DESC). NÃO use BC ICMS, VLR.ICMS nem as alíquotas.
+  Ignore o código, o NCM, o CST e o CFOP (não são quantidades nem valores). Confira: QTD × VLR.UNIT deve dar o VLR.TOTAL.
+- Cupom (NFC-e): a linha costuma ser "código descrição qtd UN x valor_unit valor_total".
+- total = "VALOR TOTAL DA NOTA" / "VALOR A PAGAR". Se houver frete ("VALOR DO FRETE") maior que zero, devolva em frete.
+- Leia linha por linha, sem pular nenhuma; a soma dos itens + frete − descontos deve bater com o total.`
   const ferramenta = {
     name: 'nota_mercado',
     description: 'Itens lidos da nota do mercado, separados por grupo',
@@ -107,6 +125,7 @@ Regras:
         data: { type: ['string', 'null'] },
         total: { type: ['number', 'null'], description: 'Total pago na nota' },
         forma_pagamento: { type: ['string', 'null'] },
+        frete: { type: ['number', 'null'], description: 'Valor do frete, se houver' },
         itens: {
           type: 'array',
           items: {
@@ -123,7 +142,7 @@ Regras:
           },
         },
       },
-      required: ['mercado', 'data', 'total', 'forma_pagamento', 'itens'],
+      required: ['mercado', 'data', 'total', 'forma_pagamento', 'frete', 'itens'],
     },
   }
   return { texto, ferramenta }
@@ -210,7 +229,7 @@ async function lerComClaude(chave: string, imagens: Imagem[], texto: string, fer
     headers: { 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: Deno.env.get('MODELO') || MODELO_CLAUDE,
-      max_tokens: 4096,
+      max_tokens: 8192,
       tools: [ferramenta],
       tool_choice: { type: 'tool', name: ferramenta.name },
       messages: [
@@ -231,12 +250,24 @@ async function lerComClaude(chave: string, imagens: Imagem[], texto: string, fer
   return uso.input
 }
 
-async function lerComGpt(chave: string, imagens: Imagem[], texto: string, ferramenta: Ferramenta) {
+async function lerComGpt(chave: string, imagens: Imagem[], texto: string, ferramenta: Ferramenta, nota = false) {
+  const modelo = Deno.env.get('MODELO') || (nota ? MODELO_GPT_NOTA : MODELO_GPT)
+  try {
+    return await chamarGpt(chave, modelo, imagens, texto, ferramenta)
+  } catch (e) {
+    // Modelo forte indisponível na conta: tenta o padrão
+    if (modelo !== MODELO_GPT && /model/i.test(String(e))) return await chamarGpt(chave, MODELO_GPT, imagens, texto, ferramenta)
+    throw e
+  }
+}
+
+async function chamarGpt(chave: string, modelo: string, imagens: Imagem[], texto: string, ferramenta: Ferramenta) {
   const resposta = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      model: Deno.env.get('MODELO') || MODELO_GPT,
+      model: modelo,
+      temperature: 0,
       tools: [{ type: 'function', function: { name: ferramenta.name, description: ferramenta.description, parameters: ferramenta.input_schema } }],
       tool_choice: { type: 'function', function: { name: ferramenta.name } },
       messages: [
@@ -271,7 +302,7 @@ Deno.serve(async (req) => {
     const { texto, ferramenta } =
       tipo === 'pedido' ? pedidoIfood(contexto || {}) : tipo === 'mercado' ? pedidoMercado(contexto || {}) : pedidoNota(contexto || {})
 
-    const lido = claude ? await lerComClaude(claude, imagens, texto, ferramenta) : await lerComGpt(gpt!, imagens, texto, ferramenta)
+    const lido = claude ? await lerComClaude(claude, imagens, texto, ferramenta) : await lerComGpt(gpt!, imagens, texto, ferramenta, tipo !== 'pedido')
     return json(lido)
   } catch (e) {
     return json({ erro: e instanceof Error ? e.message : 'Erro na leitura: ' + String(e) }, 500)

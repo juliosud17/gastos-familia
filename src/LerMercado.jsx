@@ -20,11 +20,23 @@ export default function LerMercado({ api, familia, categorias, contasCasa, temNe
   const [lendo, setLendo] = useState(false)
   const [nota, setNota] = useState(null)
   const [insumos, setInsumos] = useState([])
+  const [fotos, setFotos] = useState(null)
 
-  async function ler(e) {
+  // 1º passo: mostra as fotos para ele girar se a nota estiver de lado (a IA lê muito melhor com a letra em pé)
+  function escolher(e) {
     const arquivos = [...(e.target.files || [])].slice(0, 6)
     e.target.value = ''
     if (!arquivos.length) return
+    setFotos(arquivos.map((arquivo) => ({ arquivo, url: URL.createObjectURL(arquivo), giro: 0 })))
+  }
+  function fecharFotos() {
+    for (const f of fotos || []) URL.revokeObjectURL(f.url)
+    setFotos(null)
+  }
+
+  async function ler() {
+    const escolhidas = fotos || []
+    if (!escolhidas.length) return
     setLendo(true)
     try {
       let lista = []
@@ -34,7 +46,7 @@ export default function LerMercado({ api, familia, categorias, contasCasa, temNe
         } catch {}
       }
       setInsumos(lista)
-      const imagens = await Promise.all(arquivos.map((a) => prepararImagem(a, 2000)))
+      const imagens = await Promise.all(escolhidas.map((f) => prepararImagem(f.arquivo, 2000, f.giro)))
       const r = await api.lerImagem('mercado', imagens, contextoMercado(temNegocio ? lista : []))
       const ids = new Set(lista.map((i) => i.id))
       const aprendidos = lerAprendidos()
@@ -65,7 +77,9 @@ export default function LerMercado({ api, familia, categorias, contasCasa, temNe
           inicio: { grupo, insumo_id },
         }
       })
+      if (+r.frete > 0) itens.push({ k: itens.length, descricao: 'Frete', valor: +r.frete, grupo: 'outros', insumo_id: '', qtd: '', inicio: { grupo: 'outros', insumo_id: '' } })
       if (!itens.length) return aviso('Não achei itens nessa foto. Tente uma foto mais nítida, com a nota inteira.')
+      fecharFotos()
       setNota({
         mercado: r.mercado || '',
         data: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : hojeISO(),
@@ -82,10 +96,34 @@ export default function LerMercado({ api, familia, categorias, contasCasa, temNe
 
   return (
     <>
-      <input ref={ref} type="file" accept="image/*" multiple hidden onChange={ler} />
+      <input ref={ref} type="file" accept="image/*" multiple hidden onChange={escolher} />
       <button className="botao secundario largo botao-foto" disabled={lendo} onClick={() => ref.current?.click()}>
         {lendo ? 'Lendo a nota…' : '📷 Ler nota do mercado'}
       </button>
+      {fotos && (
+        <Folha titulo="Foto da nota" aoFechar={lendo ? () => {} : fecharFotos}>
+          <div className="formulario">
+            <p className="nota">Deixe a letra da nota <strong>em pé</strong> (gire se precisar). Dica: foto de perto, só da lista de produtos, sem sombra. Nota comprida: tire 2 ou 3 fotos.</p>
+            <div className="fotos-nota">
+              {fotos.map((f, i) => (
+                <figure key={f.url} className="foto-nota">
+                  <div className="moldura-foto">
+                    <img src={f.url} alt={`Foto ${i + 1}`} style={{ transform: `rotate(${f.giro}deg)` }} />
+                  </div>
+                  <figcaption>
+                    <button type="button" className="botao secundario" disabled={lendo} onClick={() => setFotos((x) => x.map((y, j) => (j === i ? { ...y, giro: y.giro - 90 } : y)))}>↺</button>
+                    <span>Foto {i + 1}</span>
+                    <button type="button" className="botao secundario" disabled={lendo} onClick={() => setFotos((x) => x.map((y, j) => (j === i ? { ...y, giro: y.giro + 90 } : y)))}>↻</button>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+            <button className="botao principal largo" disabled={lendo} onClick={ler}>
+              {lendo ? 'Lendo a nota… (pode levar até 1 minuto)' : 'Ler a nota'}
+            </button>
+          </div>
+        </Folha>
+      )}
       {nota && (
         <RevisarMercado
           nota={nota}

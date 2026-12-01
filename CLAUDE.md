@@ -152,6 +152,9 @@ Decisões do Julio (15/11/2026):
      `caderneta:nota-aprendidos`, chave = descrição sem números/medidas, gravada ao salvar quando ele troca a parte/insumo) → insumo ligado pela IA →
      `acharInsumo` (todas as palavras do nome do insumo na descrição, aceita abreviação), menos nas partes bebidas/limpeza/higiene/bebê/açougue/padaria.
      Compras de insumos não entram em "Custos e despesas" do Início do negócio (viram custo de produção); o Início mostra uma linha com o total delas.
+   - Nota difícil (01/12/2026: DANFE A4 fotografada de lado, o GPT leu mal): antes de ler aparece a folha "Foto da nota" para girar cada foto
+     (`prepararImagem(arquivo, lado, giro)`); a função usa `gpt-4.1` para notas (`MODELO_GPT_NOTA`, cai no `gpt-4o-mini` se o modelo não existir),
+     temperatura 0, dicas de DANFE (usar VLR.TOTAL, não BC/VLR.ICMS) e `frete` (vira item "Frete" em Outros). Precisa colar a função de novo.
    - O gasto da nota manda `subcategoria`/`itens`: precisa do SQL 09 rodado. O Julio precisa colar a função `ler-imagem` atualizada no painel.
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
