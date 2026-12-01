@@ -13,7 +13,7 @@ Ele está migrando a gestão da Benjoca do app "Meu Bolso" (Lovable, antunesdesp
 - Supabase: projeto `gastos-familia-dados` (ref `ghbaeaxcvbnlctaqwiyh`). URL e chave pública ficam em `src/lib.js`.
   SQL Editor direto: https://supabase.com/dashboard/project/ghbaeaxcvbnlctaqwiyh/sql/new
 - Migrações ficam em `supabase/` e o **Julio roda à mão** no SQL Editor, em ordem: `schema.sql`, `02-contas.sql`, `03-a-pagar.sql`, `04-benjoca.sql` (todas já rodadas em 15/11/2026),
-  `05-vendas.sql` e `06-estoque.sql` (rodados em 15/11/2026), `07-sobrou-casa.sql` e `08-pix-renan.sql` (rodados em 16/11/2026), `09-mercado.sql` (enviado em 01/12/2026, confirmar se rodou).
+  `05-vendas.sql` e `06-estoque.sql` (rodados em 15/11/2026), `07-sobrou-casa.sql` e `08-pix-renan.sql` (rodados em 16/11/2026), `09-mercado.sql` (rodado em 01/12/2026, função `ler-imagem` atualizada no mesmo dia).
   Toda migração nova deve ser idempotente (`if not exists`, `create or replace`) e não apagar dados. Mande para ele o link do arquivo no GitHub + o link do SQL Editor.
 
 ## Stack e arquivos
