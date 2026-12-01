@@ -29,3 +29,41 @@ export function somarSubdivisoes(lancamentos, catPorId) {
   }
   return r
 }
+
+// ---------- Achar os insumos da Benjoca na nota (pedido do Julio, 01/12/2026: o maracujá caiu em Hortifrúti) ----------
+// 1) o que ele já corrigiu antes (aprendido, guardado no aparelho); 2) o que a IA ligou; 3) o nome do insumo na descrição.
+const PALAVRAS_FRACAS = new Set(['de', 'da', 'do', 'das', 'dos', 'em', 'com', 'c', 'e', 'p', 'para', 'sem', 'tipo'])
+const palavras = (t) => norm(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+
+// Chave da descrição sem números, pesos e marcas de medida ("MARACUJA AZEDO KG 1,234" → "maracuja azedo")
+export function chaveItem(descricao) {
+  return palavras(descricao)
+    .filter((p) => !/\d/.test(p) && !['kg', 'g', 'gr', 'un', 'und', 'l', 'ml', 'lt', 'cx', 'pct', 'pc'].includes(p))
+    .join(' ')
+}
+
+export function acharInsumo(descricao, insumos) {
+  const doItem = palavras(descricao).filter((p) => !/\d/.test(p))
+  let melhor = null
+  for (const i of insumos || []) {
+    const doInsumo = palavras(i.nome).filter((p) => p.length >= 2 && !/\d/.test(p) && !PALAVRAS_FRACAS.has(p))
+    if (!doInsumo.length) continue
+    const bate = doInsumo.every((w) => doItem.some((t) => t === w || (t.length >= 3 && w.startsWith(t)) || (w.length >= 4 && t.startsWith(w)) || (w.length === 2 && t === w)))
+    if (bate && (!melhor || doInsumo.length > melhor.n)) melhor = { i, n: doInsumo.length }
+  }
+  return melhor?.i || null
+}
+
+const CHAVE_APRENDIDOS = 'caderneta:nota-aprendidos'
+export function lerAprendidos() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_APRENDIDOS) || '{}') || {}
+  } catch {
+    return {}
+  }
+}
+export function guardarAprendidos(novos) {
+  try {
+    localStorage.setItem(CHAVE_APRENDIDOS, JSON.stringify({ ...lerAprendidos(), ...novos }))
+  } catch {}
+}

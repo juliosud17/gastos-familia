@@ -148,6 +148,10 @@ Decisões do Julio (15/11/2026):
      A IA põe cada item numa parte ou em `benjoca` (ligando ao insumo). Revisão: trocar parte/valor de cada item, "Pagou com" (conta da casa),
      aviso se a soma não bate com o total. Salvar = um gasto da casa por parte (`origem` 'nota-mercado', `itens` com cada produto) +
      itens da Benjoca como despesa "Insumos" do negócio paga pela conta da casa, compras e preço dos insumos (mesma regra da `NotaLida`).
+   - Insumos achados no app também (01/12/2026, o maracujá caiu em Hortifrúti): ordem = correção aprendida (localStorage
+     `caderneta:nota-aprendidos`, chave = descrição sem números/medidas, gravada ao salvar quando ele troca a parte/insumo) → insumo ligado pela IA →
+     `acharInsumo` (todas as palavras do nome do insumo na descrição, aceita abreviação), menos nas partes bebidas/limpeza/higiene/bebê/açougue/padaria.
+     Compras de insumos não entram em "Custos e despesas" do Início do negócio (viram custo de produção); o Início mostra uma linha com o total delas.
    - O gasto da nota manda `subcategoria`/`itens`: precisa do SQL 09 rodado. O Julio precisa colar a função `ler-imagem` atualizada no painel.
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 

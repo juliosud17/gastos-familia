@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { dinheiro, hojeISO, lerNumero, textoErro } from './lib.js'
 import Folha from './Folha.jsx'
-import { SUBDIVISOES, SUBDIVISAO, ehMercado } from './mercado.js'
+import { SUBDIVISOES, SUBDIVISAO, ehMercado, chaveItem, acharInsumo, lerAprendidos, guardarAprendidos } from './mercado.js'
 import { prepararImagem, contextoMercado } from './imagens.js'
 import { lerUltimaConta, guardarUltimaConta } from './Lancar.jsx'
 
@@ -11,6 +11,8 @@ import { lerUltimaConta, guardarUltimaConta } from './Lancar.jsx'
 
 const GRUPOS = [...SUBDIVISOES, { id: 'benjoca', nome: 'Benjoca (insumos)', emoji: '🧁' }]
 const GRUPO = Object.fromEntries(GRUPOS.map((g) => [g.id, g]))
+// Partes onde um insumo da confeitaria não aparece (ex.: "SUCO MARACUJA" é bebida, não a fruta)
+const NAO_E_INSUMO = new Set(['bebidas', 'limpeza', 'higiene', 'bebe', 'acougue', 'padaria'])
 const n = (v) => lerNumero(String(v ?? '')) || 0
 
 export default function LerMercado({ api, familia, categorias, contasCasa, temNegocio, eu, aviso }) {
@@ -35,16 +37,32 @@ export default function LerMercado({ api, familia, categorias, contasCasa, temNe
       const imagens = await Promise.all(arquivos.map((a) => prepararImagem(a, 2000)))
       const r = await api.lerImagem('mercado', imagens, contextoMercado(temNegocio ? lista : []))
       const ids = new Set(lista.map((i) => i.id))
+      const aprendidos = lerAprendidos()
       const itens = (r.itens || []).map((it, k) => {
         let grupo = GRUPO[it.grupo] ? it.grupo : 'outros'
+        let insumo_id = ids.has(it.insumo_id) ? it.insumo_id : ''
+        // O que ele já corrigiu numa nota anterior vale mais que a IA
+        const lembrado = aprendidos[chaveItem(it.descricao)]
+        if (lembrado?.grupo && GRUPO[lembrado.grupo]) {
+          grupo = lembrado.grupo
+          insumo_id = lembrado.grupo === 'benjoca' && ids.has(lembrado.insumo_id) ? lembrado.insumo_id : ''
+        } else if (temNegocio && !insumo_id && !NAO_E_INSUMO.has(grupo)) {
+          // A IA não ligou: procura o nome de um insumo na descrição (ex.: "MARACUJA AZEDO KG" → Maracujá)
+          const achado = acharInsumo(it.descricao, lista)
+          if (achado) {
+            grupo = 'benjoca'
+            insumo_id = achado.id
+          }
+        }
         if (grupo === 'benjoca' && !temNegocio) grupo = 'outros'
         return {
           k,
           descricao: it.descricao || '',
           valor: it.valor_total ?? '',
           grupo,
-          insumo_id: ids.has(it.insumo_id) ? it.insumo_id : '',
+          insumo_id,
           qtd: it.quantidade_insumo ?? it.quantidade ?? '',
+          inicio: { grupo, insumo_id },
         }
       })
       if (!itens.length) return aviso('Não achei itens nessa foto. Tente uma foto mais nítida, com a nota inteira.')
@@ -154,6 +172,14 @@ function RevisarMercado({ nota, setNota, insumos, api, familia, categorias, cont
         }
       }
       guardarUltimaConta(contaId)
+      // Aprende as correções: na próxima nota o mesmo item já vem na parte certa
+      const corrigidos = {}
+      for (const it of nota.itens) {
+        const chave = chaveItem(it.descricao)
+        if (chave && (it.grupo !== it.inicio?.grupo || (it.grupo === 'benjoca' && it.insumo_id !== it.inicio?.insumo_id)))
+          corrigidos[chave] = { grupo: it.grupo, insumo_id: it.grupo === 'benjoca' ? it.insumo_id || '' : '' }
+      }
+      if (Object.keys(corrigidos).length) guardarAprendidos(corrigidos)
       setNota(null)
       aviso(
         `Anotado: ${casa.length} ${casa.length === 1 ? 'parte' : 'partes'} do mercado` +

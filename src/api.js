@@ -533,7 +533,7 @@ export function criarApiDemo() {
         return {
           mercado: 'Atacadão Praia Grande',
           data: hojeISO(),
-          total: 212.47,
+          total: 227.56,
           forma_pagamento: 'débito',
           itens: [
             { descricao: 'COXA SOBRECOXA FGO KG', quantidade: 1.85, valor_total: 27.56, grupo: 'acougue', insumo_id: null, quantidade_insumo: null },
@@ -544,6 +544,7 @@ export function criarApiDemo() {
             { descricao: 'PAP HIG NEVE 12X30M', quantidade: 1, valor_total: 22.9, grupo: 'higiene', insumo_id: null, quantidade_insumo: null },
             { descricao: 'FRALDA PAMPERS RN 36UN', quantidade: 1, valor_total: 44.9, grupo: 'bebe', insumo_id: null, quantidade_insumo: null },
             { descricao: 'BANANA PRATA KG', quantidade: 1.2, valor_total: 7.18, grupo: 'hortifruti', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'MARACUJA AZEDO KG', quantidade: 1.51, valor_total: 15.09, grupo: 'hortifruti', insumo_id: null, quantidade_insumo: null },
             { descricao: 'LEITE COND MOCOCA 395G', quantidade: 6, valor_total: 41.94, grupo: 'benjoca', insumo_id: lc?.id || null, quantidade_insumo: lc ? (lc.unidade === 'kg' ? 2.37 : 6) : null },
           ],
         }
