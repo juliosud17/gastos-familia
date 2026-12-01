@@ -20,6 +20,7 @@ const json = (dados: unknown, status = 200) =>
 type Insumo = { id: string; nome: string; unidade: string; preco?: number }
 type Contexto = {
   insumos?: Insumo[]
+  grupos?: { id: string; nome: string; dica?: string }[]
   cardapio?: { id: string; nome: string; preco?: number; potes?: number; brownies?: number; avulso?: string }[]
   sabores?: { id: string; tipo: string; nome: string }[]
   extraOvomaltine?: number
@@ -67,6 +68,62 @@ ${lista}
         },
       },
       required: ['mercado', 'data', 'total', 'itens'],
+    },
+  }
+  return { texto, ferramenta }
+}
+
+// Nota do mercado da casa: separa cada item numa parte do mercado (açougue, limpeza…) e acha o que é insumo da Benjoca
+function pedidoMercado(ctx: Contexto) {
+  const grupos = ctx.grupos || []
+  const listaGrupos = grupos.map((g) => `${g.id} | ${g.nome}${g.dica ? ` (${g.dica})` : ''}`).join('\n')
+  const insumos = (ctx.insumos || []).map((i) => `${i.id} | ${i.nome} | ${i.unidade}`).join('\n')
+  const texto = `Você lê fotos de cupons e notas fiscais de supermercado do Brasil (NFC-e, cupom fiscal, nota impressa ou print).
+Liste TODOS os itens da nota, na ordem, com a descrição como está escrita, a quantidade e o valor total pago na linha
+(já com o desconto da própria linha, se houver). Se houver desconto geral no fim da nota, distribua entre os itens só se estiver claro; senão ignore.
+
+Para cada item, escolha o grupo (id | nome | exemplos):
+${listaGrupos}
+benjoca | Benjoca (insumo da confeitaria, veja a lista abaixo)
+
+Insumos da confeitaria Benjoca (id | nome | unidade):
+${insumos}
+
+Regras:
+- Se o item for um desses insumos, use grupo "benjoca", preencha insumo_id e quantidade_insumo = quantidade TOTAL convertida para a unidade
+  do insumo (ex.: 6 latas de leite condensado 395 g com insumo em "kg" → 2.37; com insumo em "un" → 6). Marcas diferentes valem o mesmo insumo.
+- Os outros itens vão para o grupo da casa que fizer mais sentido pela descrição (abreviações comuns: "BISC" = biscoito, "DET" = detergente,
+  "SAB" = sabão/sabonete pelo contexto, "PAP HIG" = papel higiênico, "REFRIG" = refrigerante, "FGO" = frango, "CX" = caixa).
+  Para esses, insumo_id e quantidade_insumo ficam null.
+- Se não der para ler um número com segurança, não invente: deixe null.
+- data no formato AAAA-MM-DD, se aparecer. forma_pagamento: como foi pago, se aparecer (dinheiro, débito, crédito, pix).`
+  const ferramenta = {
+    name: 'nota_mercado',
+    description: 'Itens lidos da nota do mercado, separados por grupo',
+    input_schema: {
+      type: 'object',
+      properties: {
+        mercado: { type: ['string', 'null'] },
+        data: { type: ['string', 'null'] },
+        total: { type: ['number', 'null'], description: 'Total pago na nota' },
+        forma_pagamento: { type: ['string', 'null'] },
+        itens: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              descricao: { type: 'string' },
+              quantidade: { type: ['number', 'null'] },
+              valor_total: { type: ['number', 'null'], description: 'Valor pago na linha, em reais' },
+              grupo: { type: 'string', enum: [...grupos.map((g) => g.id), 'benjoca'] },
+              insumo_id: { type: ['string', 'null'] },
+              quantidade_insumo: { type: ['number', 'null'] },
+            },
+            required: ['descricao', 'quantidade', 'valor_total', 'grupo', 'insumo_id', 'quantidade_insumo'],
+          },
+        },
+      },
+      required: ['mercado', 'data', 'total', 'forma_pagamento', 'itens'],
     },
   }
   return { texto, ferramenta }
@@ -211,7 +268,8 @@ Deno.serve(async (req) => {
     const { tipo, imagens, contexto } = await req.json()
     if (!Array.isArray(imagens) || !imagens.length) return json({ erro: 'Mande pelo menos uma imagem.' }, 400)
     if (imagens.length > 6) return json({ erro: 'No máximo 6 imagens por vez.' }, 400)
-    const { texto, ferramenta } = tipo === 'pedido' ? pedidoIfood(contexto || {}) : pedidoNota(contexto || {})
+    const { texto, ferramenta } =
+      tipo === 'pedido' ? pedidoIfood(contexto || {}) : tipo === 'mercado' ? pedidoMercado(contexto || {}) : pedidoNota(contexto || {})
 
     const lido = claude ? await lerComClaude(claude, imagens, texto, ferramenta) : await lerComGpt(gpt!, imagens, texto, ferramenta)
     return json(lido)

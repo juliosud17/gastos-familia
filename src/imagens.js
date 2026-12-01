@@ -1,5 +1,6 @@
 // ---------- Fotos para a leitura (nota do mercado e pedidos do iFood) ----------
 import { SABORES, CARDAPIO, configNegocio } from './vendas.js'
+import { SUBDIVISOES } from './mercado.js'
 
 // Diminui a foto (lado maior até 1600 px, JPEG) para enviar rápido e gastar menos
 export async function prepararImagem(arquivo, lado = 1600) {
@@ -52,4 +53,12 @@ export function pedidosDaLeitura(r) {
         return { item: l.item, sabores }
       }),
   }))
+}
+
+// Nota do mercado da casa: grupos (partes do mercado) + insumos da Benjoca
+export function contextoMercado(insumos) {
+  return {
+    grupos: SUBDIVISOES.map(({ id, nome, dica }) => ({ id, nome, dica })),
+    insumos: (insumos || []).map((i) => ({ id: i.id, nome: i.nome, unidade: i.unidade })),
+  }
 }

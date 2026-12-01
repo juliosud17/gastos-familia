@@ -13,7 +13,7 @@ Ele está migrando a gestão da Benjoca do app "Meu Bolso" (Lovable, antunesdesp
 - Supabase: projeto `gastos-familia-dados` (ref `ghbaeaxcvbnlctaqwiyh`). URL e chave pública ficam em `src/lib.js`.
   SQL Editor direto: https://supabase.com/dashboard/project/ghbaeaxcvbnlctaqwiyh/sql/new
 - Migrações ficam em `supabase/` e o **Julio roda à mão** no SQL Editor, em ordem: `schema.sql`, `02-contas.sql`, `03-a-pagar.sql`, `04-benjoca.sql` (todas já rodadas em 15/11/2026),
-  `05-vendas.sql` e `06-estoque.sql` (rodados em 15/11/2026), `07-sobrou-casa.sql` e `08-pix-renan.sql` (rodados em 16/11/2026).
+  `05-vendas.sql` e `06-estoque.sql` (rodados em 15/11/2026), `07-sobrou-casa.sql` e `08-pix-renan.sql` (rodados em 16/11/2026), `09-mercado.sql` (enviado em 01/12/2026, confirmar se rodou).
   Toda migração nova deve ser idempotente (`if not exists`, `create or replace`) e não apagar dados. Mande para ele o link do arquivo no GitHub + o link do SQL Editor.
 
 ## Stack e arquivos
@@ -139,6 +139,16 @@ Decisões do Julio (15/11/2026):
      Ele cola o texto em Relatório → "➕ Lucros já apurados" (`lerApurados`; semana N = dias (N−1)·7+1 a N·7) e vai para
      `negocio_config.apurados` [{id, canal, semana, itens, lucro, ini, fim}] (mesma semana colada de novo substitui). O detalhamento soma pela
      data `fim` ao lucro líquido (linhas "Lucro já apurado"), então entra na meta, Início e comparação. Não pôr os números no código.
+**Mercado dividido em partes** (pedido do Julio, 01/12/2026; SQL `09-mercado.sql`: `lancamentos.subcategoria` text e `lancamentos.itens` jsonb):
+   - `src/mercado.js`: `SUBDIVISOES` (açougue, frios, padaria, hortifrúti, mercearia, bolachas, bebidas, limpeza, higiene, bebê, outros),
+     `ehMercado(cat)` (categoria da casa, despesa, nome com "mercado"), `somarSubdivisoes`.
+   - Lançar à mão: com Mercado escolhido na casa aparecem os chips "Parte do mercado (opcional)". Extrato mostra "Mercado · Açougue".
+     Extrato → Por categoria: abaixo da barra do Mercado aparece quanto foi em cada parte (+ "Sem divisão").
+   - Foto da nota: botão "📷 Ler nota do mercado" no Início da casa (`src/LerMercado.jsx`), Edge Function modo `mercado` (ferramenta `nota_mercado`).
+     A IA põe cada item numa parte ou em `benjoca` (ligando ao insumo). Revisão: trocar parte/valor de cada item, "Pagou com" (conta da casa),
+     aviso se a soma não bate com o total. Salvar = um gasto da casa por parte (`origem` 'nota-mercado', `itens` com cada produto) +
+     itens da Benjoca como despesa "Insumos" do negócio paga pela conta da casa, compras e preço dos insumos (mesma regra da `NotaLida`).
+   - O gasto da nota manda `subcategoria`/`itens`: precisa do SQL 09 rodado. O Julio precisa colar a função `ler-imagem` atualizada no painel.
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
 **Checkup de 15/11/2026:** todas as telas testadas na demo (casa e negócio), API real e demo com as mesmas funções.

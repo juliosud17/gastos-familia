@@ -2154,3 +2154,44 @@ body:has(.modo-negocio) {
 .nota-cabeca {
   margin-bottom: 4px;
 }
+
+/* ---------- Subdivisões do Mercado ---------- */
+
+.partes-mercado {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--papel-claro);
+  font-size: 13.5px;
+}
+
+.parte-mercado {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.parte-mercado span:last-child {
+  font-weight: 700;
+}
+
+.resumo-nota {
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--pauta);
+  background: var(--papel-claro);
+}
+
+.resumo-nota .linha-conta:last-child {
+  border-bottom: 0;
+}
+
+.grupo-nota .rotulo-grupo {
+  margin: 10px 0 6px;
+}
+
+.item-mercado {
+  grid-template-columns: 1fr;
+}

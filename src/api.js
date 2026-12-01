@@ -528,6 +528,26 @@ export function criarApiDemo() {
             { cliente: 'Gustavo R.', pago_na_entrega: true, valor_total: 38, linhas: [{ item: 'combo-3b1', sabores: [{ sabor: 'brownie-ovomaltine', quantidade: 1 }, { sabor: 'brownie-brigadeiro', quantidade: 3 }] }] },
           ],
         }
+      if (tipo === 'mercado') {
+        const lc = (contexto?.insumos || []).find((i) => i.nome.toLowerCase().includes('condensado'))
+        return {
+          mercado: 'Atacadão Praia Grande',
+          data: hojeISO(),
+          total: 212.47,
+          forma_pagamento: 'débito',
+          itens: [
+            { descricao: 'COXA SOBRECOXA FGO KG', quantidade: 1.85, valor_total: 27.56, grupo: 'acougue', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'CARNE MOIDA PATINHO KG', quantidade: 1, valor_total: 39.9, grupo: 'acougue', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'PAO FRANCES KG', quantidade: 0.62, valor_total: 9.24, grupo: 'padaria', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'BISC RECH NEGRESCO 90G', quantidade: 3, valor_total: 8.97, grupo: 'bolachas', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'DET YPE NEUTRO 500ML', quantidade: 4, valor_total: 11.96, grupo: 'limpeza', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'PAP HIG NEVE 12X30M', quantidade: 1, valor_total: 22.9, grupo: 'higiene', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'FRALDA PAMPERS RN 36UN', quantidade: 1, valor_total: 44.9, grupo: 'bebe', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'BANANA PRATA KG', quantidade: 1.2, valor_total: 7.18, grupo: 'hortifruti', insumo_id: null, quantidade_insumo: null },
+            { descricao: 'LEITE COND MOCOCA 395G', quantidade: 6, valor_total: 41.94, grupo: 'benjoca', insumo_id: lc?.id || null, quantidade_insumo: lc ? (lc.unidade === 'kg' ? 2.37 : 6) : null },
+          ],
+        }
+      }
       const acha = (k) => (contexto?.insumos || []).find((i) => i.nome.toLowerCase().includes(k))
       const lc = acha('condensado')
       const cr = acha('creme de leite')

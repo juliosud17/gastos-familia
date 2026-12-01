@@ -9,7 +9,9 @@ import Producao from './Producao.jsx'
 import Vendas from './Vendas.jsx'
 import Relatorio from './Relatorio.jsx'
 import { AvisoEstoque } from './Estoque.jsx'
+import LerMercado from './LerMercado.jsx'
 import { configNegocio } from './vendas.js'
+import { SUBDIVISAO, SUBDIVISOES, ehMercado, somarSubdivisoes } from './mercado.js'
 import { numerosNegocio, situacaoMeta, detalhamento, custoPorSabor } from './negocio.js'
 
 const ABAS = [
@@ -337,6 +339,11 @@ export default function Painel({ api, base, recarregarBase, aoSair }) {
             vendasMes={vendasMes}
             api={api}
             familiaId={familia.id}
+            lerMercado={
+              !negocio ? (
+                <LerMercado api={api} familia={familia} categorias={categorias} contasCasa={contasCasa} temNegocio={temNegocio} eu={membro.user_id} aviso={mostrarAviso} />
+              ) : null
+            }
           />
         )}
         {aba === 'extrato' && (
@@ -469,7 +476,7 @@ function BotaoAba({ aba, ativa, onClick }) {
 
 // ---------------- Início ----------------
 
-function Inicio({ lancamentos, totais, categorias, catPorId, pessoaPorId, contaPorId, periodo, escopo, abrir, irPara, guardado, alertas = [], nomeNegocio, retirar, meta, api, familiaId, vendasMes }) {
+function Inicio({ lancamentos, totais, categorias, catPorId, pessoaPorId, contaPorId, periodo, escopo, abrir, irPara, guardado, alertas = [], nomeNegocio, retirar, meta, api, familiaId, vendasMes, lerMercado }) {
   const negocio = escopo === 'negocio'
   const comLimite = categorias.filter((c) => c.tipo === 'despesa' && c.limite)
   const gastoPorCat = useMemo(() => somarPorCategoria(lancamentos), [lancamentos])
@@ -501,6 +508,7 @@ function Inicio({ lancamentos, totais, categorias, catPorId, pessoaPorId, contaP
             <p><span>Saiu</span><strong className="tinta-vermelha">{dinheiro(totais.saiu)}</strong></p>
           </div>
         )}
+        {lerMercado}
         {negocio && vendasMes && (
           <p className="nota nota-resumo">
             {vendasMes.noites} {vendasMes.noites === 1 ? 'noite fechada' : 'noites fechadas'} · caixa do mês (entrou − saiu): {dinheiro(totais.entrou - totais.saiu)}
@@ -612,7 +620,7 @@ function Linha({ l, cat, pessoa, contaPorId = {}, abrir, mostrarDia, contaFoco, 
   const nomeConta = (c) => (c ? c.nome : 'conta excluída')
   const titulo = retirada ? l.descricao || 'Retirada do negócio' : transf ? l.descricao || 'Transferência' : l.descricao || cat?.nome || 'Sem categoria'
   const detalhe = [
-    transf ? `${nomeConta(origem)} → ${nomeConta(destino)}` : l.descricao && cat ? cat.nome : '',
+    transf ? `${nomeConta(origem)} → ${nomeConta(destino)}` : l.descricao && cat ? cat.nome + (SUBDIVISAO[l.subcategoria] ? ` · ${SUBDIVISAO[l.subcategoria].nome}` : '') : SUBDIVISAO[l.subcategoria]?.nome || '',
     !transf && origem ? origem.nome : '',
     mostrarDia ? rotuloDia(l.data).toLowerCase() : '',
   ]
@@ -742,6 +750,8 @@ function Extrato({ lancamentos, catPorId, pessoaPorId, contaPorId, membros, cont
 function Categorias({ api, lancamentos, categorias, familiaId, periodo, escopo = 'casa', aoMudar, aviso }) {
   const [editando, setEditando] = useState(null)
   const [tipo, setTipo] = useState('despesa')
+  const catPorIdLocal = useMemo(() => Object.fromEntries(categorias.map((c) => [c.id, c])), [categorias])
+  const partesMercado = useMemo(() => somarSubdivisoes(lancamentos, catPorIdLocal), [lancamentos, catPorIdLocal])
   const somas = useMemo(() => {
     const r = {}
     for (const l of lancamentos || []) if (l.tipo === tipo) r[l.categoria_id] = (r[l.categoria_id] || 0) + +l.valor
@@ -804,6 +814,19 @@ function Categorias({ api, lancamentos, categorias, familiaId, periodo, escopo =
                   />
                   {c.limite && <span className="marca-limite" style={{ left: `${(c.limite / maior) * 100}%` }} />}
                 </span>
+                {tipo === 'despesa' && ehMercado(c) && c.gasto > 0 && Object.keys(partesMercado).some((k) => k) && (
+                  <span className="partes-mercado">
+                    {[...SUBDIVISOES.map((x) => x.id), '']
+                      .filter((k) => partesMercado[k])
+                      .sort((a, b) => partesMercado[b] - partesMercado[a])
+                      .map((k) => (
+                        <span key={k || 'sem'} className="parte-mercado">
+                          <span>{k ? `${SUBDIVISAO[k].emoji} ${SUBDIVISAO[k].nome}` : 'Sem divisão'}</span>
+                          <span>{dinheiro(partesMercado[k])}</span>
+                        </span>
+                      ))}
+                  </span>
+                )}
                 <span className="barra-rodape">
                   {c.limite
                     ? passou

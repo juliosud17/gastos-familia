@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SUBDIVISOES, ehMercado } from './mercado.js'
 import { hojeISO, numero, primeiroNome, textoErro } from './lib.js'
 import Folha from './Folha.jsx'
 
@@ -11,14 +12,14 @@ function paraCentavos(v) {
 }
 
 const CHAVE_CONTA = 'caderneta-ultima-conta'
-function lerUltimaConta() {
+export function lerUltimaConta() {
   try {
     return localStorage.getItem(CHAVE_CONTA)
   } catch {
     return null
   }
 }
-function guardarUltimaConta(id) {
+export function guardarUltimaConta(id) {
   try {
     if (id) localStorage.setItem(CHAVE_CONTA, id)
   } catch {}
@@ -40,6 +41,7 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
   const [tipo, setTipo] = useState(ed?.tipo || inicial.tipo || 'despesa')
   const [centavos, setCentavos] = useState(ed ? paraCentavos(ed.valor) : paraCentavos(inicial.valor))
   const [categoriaId, setCategoriaId] = useState(ed?.categoria_id || inicial.categoria_id || null)
+  const [subcategoria, setSubcategoria] = useState(ed?.subcategoria || null)
   const [contaId, setContaId] = useState(ed ? ed.conta_id : inicial.conta_id || contaPadrao)
   const [destinoId, setDestinoId] = useState(ed?.conta_destino_id || null)
   const [descricao, setDescricao] = useState(ed?.descricao || inicial.descricao || '')
@@ -57,6 +59,7 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
   const transferencia = tipo === 'transferencia'
   const despesa = tipo === 'despesa'
   const daVez = categorias.filter((c) => c.tipo === tipo)
+  const mercadoEscolhido = tipo === 'despesa' && !negocio && ehMercado(categorias.find((c) => c.id === categoriaId))
 
   useEffect(() => {
     if (categoriaId && !daVez.some((c) => c.id === categoriaId)) setCategoriaId(null)
@@ -89,6 +92,8 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
         tipo,
         valor,
         categoria_id: transferencia ? null : categoriaId,
+        // Subdivisão do Mercado: só vai junto quando foi escolhida (antes do SQL 09 a coluna não existe)
+        ...(mercadoEscolhido && (subcategoria || ed?.subcategoria) ? { subcategoria: subcategoria || null } : {}),
         conta_id: contaId,
         conta_destino_id: transferencia ? destinoId : null,
         descricao: descricao.trim() || null,
@@ -158,6 +163,18 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
               >
                 <span aria-hidden="true">{c.emoji}</span>
                 {c.nome}
+              </button>
+            ))}
+          </fieldset>
+        )}
+
+        {mercadoEscolhido && (
+          <fieldset className="grade-categorias subdivisoes">
+            <legend className="rotulo-grupo">Parte do mercado (opcional)</legend>
+            {SUBDIVISOES.map((s) => (
+              <button type="button" key={s.id} className="cat" aria-pressed={subcategoria === s.id} onClick={() => setSubcategoria(subcategoria === s.id ? null : s.id)}>
+                <span aria-hidden="true">{s.emoji}</span>
+                {s.nome}
               </button>
             ))}
           </fieldset>
