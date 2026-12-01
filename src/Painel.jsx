@@ -514,6 +514,17 @@ function Inicio({ lancamentos, totais, categorias, catPorId, pessoaPorId, contaP
             {vendasMes.noites} {vendasMes.noites === 1 ? 'noite fechada' : 'noites fechadas'} · caixa do mês (entrou − saiu): {dinheiro(totais.entrou - totais.saiu)}
           </p>
         )}
+        {negocio && vendasMes && (() => {
+          // Compra de insumo não entra em "Custos e despesas": vira custo quando o produto é vendido (custo de produção)
+          const insumos = (lancamentos || [])
+            .filter((l) => l.tipo === 'despesa' && (catPorId[l.categoria_id]?.nome || '').toLowerCase() === 'insumos')
+            .reduce((s, l) => s + +l.valor, 0)
+          return insumos > 0 ? (
+            <p className="nota nota-resumo">
+              🛒 Compras de insumos no mês: {dinheiro(insumos)}. Elas viram custo aos poucos, quando os brownies e potes são vendidos (custo de produção de cada venda).
+            </p>
+          ) : null
+        })()}
         {meta && lancamentos && <Meta meta={meta} irPara={irPara} />}
         {negocio && <AvisoEstoque api={api} familiaId={familiaId} irPara={irPara} />}
         {!negocio && totais.retiradas > 0 && (
