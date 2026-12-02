@@ -156,6 +156,12 @@ Decisões do Julio (15/11/2026):
      (`prepararImagem(arquivo, lado, giro)`); a função usa `gpt-4.1` para notas (`MODELO_GPT_NOTA`, cai no `gpt-4o-mini` se o modelo não existir),
      temperatura 0, dicas de DANFE (usar VLR.TOTAL, não BC/VLR.ICMS) e `frete` (vira item "Frete" em Outros). Precisa colar a função de novo.
    - O gasto da nota manda `subcategoria`/`itens`: precisa do SQL 09 rodado. O Julio precisa colar a função `ler-imagem` atualizada no painel.
+**Fundo de caixa da Benjoca** (pedido do Julio, 02/12/2026): ele criou uma conta "Caixa" na Carteira (começou com R$ 1.000) para as compras da Benjoca.
+   Orientação: marcar a conta como "É dinheiro do negócio" (aparece no "Saiu de" da aba Benjoca), lançar gasto do negócio só na aba Benjoca
+   (não duplicar na Casa) e repor o fundo até R$ 1.000 toda quarta (repasse do iFood) com "Retirada / mover" de Caixa Benjoca → Caixa.
+   Código: a folha do negócio agora aceita destino em outra conta do negócio (`destinos` = contas da casa + do negócio; entre contas do
+   negócio não é retirada, `ehRetirada` continua só negócio→casa); o Início do negócio mostra o saldo de cada conta do negócio quando há mais de uma.
+   As noites fechadas continuam usando `contasNegocio[0]` (ordem): a Caixa Benjoca deve continuar primeiro.
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
 **Checkup de 15/11/2026:** todas as telas testadas na demo (casa e negócio), API real e demo com as mesmas funções.

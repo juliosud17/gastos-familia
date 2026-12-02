@@ -120,7 +120,7 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
           <button type="button" aria-pressed={despesa} className="opcao-gasto" onClick={() => setTipo('despesa')}>Gasto</button>
           <button type="button" aria-pressed={tipo === 'receita'} className="opcao-entrada" onClick={() => setTipo('receita')}>Entrada</button>
           {(negocio ? listaDestino.length > 0 : contas.length > 1) && (
-            <button type="button" aria-pressed={transferencia} onClick={() => setTipo('transferencia')}>{negocio ? 'Retirada' : 'Transferir'}</button>
+            <button type="button" aria-pressed={transferencia} onClick={() => setTipo('transferencia')}>{negocio ? 'Retirada / mover' : 'Transferir'}</button>
           )}
         </div>}
 
@@ -147,7 +147,7 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
           />
         )}
         {transferencia && (
-          <EscolhaConta rotulo={negocio ? 'Vai para a casa, na conta' : 'Vai para'} contas={listaDestino.filter((c) => c.id !== contaId)} valor={destinoId} aoEscolher={setDestinoId} />
+          <EscolhaConta rotulo={negocio ? (listaDestino.find((c) => c.id === destinoId)?.negocio ? 'Vai para (fica no negócio)' : 'Vai para a casa, na conta') : 'Vai para'} contas={listaDestino.filter((c) => c.id !== contaId)} valor={destinoId} aoEscolher={setDestinoId} />
         )}
 
         {!transferencia && (

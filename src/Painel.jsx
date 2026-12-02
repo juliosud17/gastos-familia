@@ -337,6 +337,8 @@ export default function Painel({ api, base, recarregarBase, aoSair }) {
             retirar={() => setFolha({ tipo: 'transferencia', escopo: 'negocio' })}
             meta={vendasMes ? situacaoMeta(vendasMes.lucroLiquido, cfg, periodo.ano, periodo.mes) : null}
             vendasMes={vendasMes}
+            contasNegocio={contasNegocio}
+            saldos={saldos}
             api={api}
             familiaId={familia.id}
             lerMercado={
@@ -449,7 +451,7 @@ export default function Painel({ api, base, recarregarBase, aoSair }) {
           inicial={folha}
           categorias={categorias.filter((c) => (c.escopo || 'casa') === escopoFolha)}
           contas={escopoFolha === 'negocio' ? contasNegocio : contasCasa}
-          destinos={contasCasa}
+          destinos={escopoFolha === 'negocio' ? [...contasCasa, ...contasNegocio] : contasCasa}
           escopo={escopoFolha}
           membros={membros}
           eu={membro.user_id}
@@ -476,7 +478,7 @@ function BotaoAba({ aba, ativa, onClick }) {
 
 // ---------------- Início ----------------
 
-function Inicio({ lancamentos, totais, categorias, catPorId, pessoaPorId, contaPorId, periodo, escopo, abrir, irPara, guardado, alertas = [], nomeNegocio, retirar, meta, api, familiaId, vendasMes, lerMercado }) {
+function Inicio({ lancamentos, totais, categorias, catPorId, pessoaPorId, contaPorId, periodo, escopo, abrir, irPara, guardado, alertas = [], nomeNegocio, retirar, meta, api, familiaId, vendasMes, lerMercado, contasNegocio = [], saldos = {} }) {
   const negocio = escopo === 'negocio'
   const comLimite = categorias.filter((c) => c.tipo === 'despesa' && c.limite)
   const gastoPorCat = useMemo(() => somarPorCategoria(lancamentos), [lancamentos])
@@ -541,10 +543,17 @@ function Inicio({ lancamentos, totais, categorias, catPorId, pessoaPorId, contaP
         )}
         {guardado !== null &&
           (negocio ? (
-            <p className="linha-guardado sem-toque">
-              <span>No caixa hoje</span>
-              <strong className={guardado < 0 ? 'tinta-vermelha' : ''}>{dinheiro(guardado)}</strong>
-            </p>
+            <>
+              <p className="linha-guardado sem-toque">
+                <span>No caixa hoje</span>
+                <strong className={guardado < 0 ? 'tinta-vermelha' : ''}>{dinheiro(guardado)}</strong>
+              </p>
+              {contasNegocio.length > 1 && (
+                <p className="nota nota-resumo">
+                  {contasNegocio.map((c) => `${c.emoji || ''} ${c.nome}: ${dinheiro(saldos[c.id] || 0)}`.trim()).join(' · ')}
+                </p>
+              )}
+            </>
           ) : (
             <button className="linha-guardado" onClick={() => irPara('contas')}>
               <span>Guardado nas contas</span>
