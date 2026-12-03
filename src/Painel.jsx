@@ -259,6 +259,14 @@ export default function Painel({ api, base, recarregarBase, aoSair }) {
     })
 
   const comum = { lancamentos: doEscopo, catPorId, pessoaPorId, contaPorId, periodo, escopo, abrir: (l) => setFolha({ editar: l, tipo: l.tipo }) }
+  // Conta onde a noite fechada anota as vendas (Caixa Benjoca) e conta das compras (capital de giro), pedido do Julio 03/12/2026
+  const contaVendas =
+    contasNegocio.find((c) => c.id === cfg?.contaVendas) ||
+    contasNegocio.find((c) => c.nome.trim().toLowerCase() === 'caixa benjoca') ||
+    contasNegocio[0] ||
+    null
+  const contaCompras =
+    contasNegocio.find((c) => c.id === cfg?.contaCompras) || contasNegocio.find((c) => c.id !== contaVendas?.id) || contaVendas
   const guardado = (negocio ? contasNegocio : contasCasa).reduce((s, c) => s + (saldos[c.id] || 0), 0)
   const alertas = useMemo(() => alertasDeVencimento(compromissos, pagamentos), [compromissos, pagamentos])
   const alertasEscopo = alertas.filter((a) => (a.c.escopo || 'casa') === escopo)
@@ -402,7 +410,7 @@ export default function Painel({ api, base, recarregarBase, aoSair }) {
           />
         )}
         {aba === 'producao' && negocio && (
-          <Producao api={api} familia={familia} aviso={mostrarAviso} categorias={categorias} contaNegocio={contasNegocio[0] || null} />
+          <Producao api={api} familia={familia} aviso={mostrarAviso} categorias={categorias} contaNegocio={contaCompras} />
         )}
         {aba === 'relatorio' && negocio && (
           <Relatorio
@@ -422,7 +430,8 @@ export default function Painel({ api, base, recarregarBase, aoSair }) {
             api={api}
             familia={familia}
             categorias={categorias}
-            contaNegocio={contasNegocio[0] || null}
+            contaNegocio={contaVendas}
+            contasNegocio={contasNegocio}
             contaDinheiro={contasCasa.find((c) => c.tipo === 'dinheiro') || null}
             contasCasa={contasCasa}
             recarregarBase={recarregarBase}

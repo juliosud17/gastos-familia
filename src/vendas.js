@@ -235,8 +235,10 @@ export function lancamentosDaNoite(noite, conta, categorias, userId, contaDinhei
     l.push({ ...base, tipo: 'receita', valor: r.pizzaria.valor, categoria_id: cat('receita', 'Vendas diretas'), descricao: `Pizzaria, noite de ${dm} (${r.pizzaria.potes} potes, ${r.pizzaria.brownies} brownies)` })
   if (r.ifood.pagoEntrega > 0)
     l.push({ ...base, tipo: 'receita', valor: r.ifood.pagoEntrega, categoria_id: cat('receita', 'Repasse iFood', 'iFood'), descricao: `Pedidos iFood pagos na entrega, noite de ${dm}` })
-  if (r.taxas.total > 0)
-    l.push({ ...base, tipo: 'despesa', valor: r.taxas.total, categoria_id: cat('despesa', 'Entregas'), descricao: `Custo Taxa Boy, noite de ${dm} (${r.taxas.entregas} entregas)` })
+  // Sai do dinheiro da noite o que foi descontado de verdade (o menor entre Realizado e Custo); a diferença fica no banco dos boys
+  const descontoBoys = r.descontoBoys ?? r.taxas.total
+  if (descontoBoys > 0)
+    l.push({ ...base, tipo: 'despesa', valor: descontoBoys, categoria_id: cat('despesa', 'Entregas'), descricao: `Taxa dos boys descontada na noite de ${dm} (${r.taxas.entregas} entregas)` })
   // O que pegou em dinheiro na noite vai para a casa: retirada do caixa da Benjoca para o Dinheiro da casa (pedido do Julio, 16/11/2026)
   if (r.pegou > 0 && conta && contaDinheiro && conta.id !== contaDinheiro.id)
     l.push({ ...base, tipo: 'transferencia', valor: r.pegou, categoria_id: null, conta_destino_id: contaDinheiro.id, descricao: `Peguei na noite de ${dm}` })

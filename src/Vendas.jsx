@@ -11,7 +11,7 @@ import { prepararImagem, contextoPedidos, pedidosDaLeitura } from './imagens.js'
 
 const sinal = (v) => (v < 0 ? '−' : v > 0 ? '+' : '') + dinheiro(Math.abs(v))
 
-export default function Vendas({ api, familia, categorias, contaNegocio, contaDinheiro, contasCasa = [], recarregarBase, aviso }) {
+export default function Vendas({ api, familia, categorias, contaNegocio, contasNegocio = [], contaDinheiro, contasCasa = [], recarregarBase, aviso }) {
   const cfg = useMemo(() => configNegocio(familia), [familia])
   const [data, setData] = useState(noiteDeHoje)
   const [noite, setNoite] = useState(null) // null = carregando
@@ -329,7 +329,7 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contaDi
           {fechada && (
             <section className="noite-fechada">
               <p>
-                <strong>Noite fechada.</strong> Já está anotada no caderno da Benjoca: pizzaria {dinheiro(noite.resumo?.pizzaria.valor)}, iFood na entrega {dinheiro(noite.resumo?.ifood.pagoEntrega)}, Custo Taxa Boy {dinheiro(noite.resumo?.taxas.total)}.
+                <strong>Noite fechada.</strong> Já está anotada no caderno da Benjoca: pizzaria {dinheiro(noite.resumo?.pizzaria.valor)}, iFood na entrega {dinheiro(noite.resumo?.ifood.pagoEntrega)}, taxa dos boys descontada {dinheiro(noite.resumo?.descontoBoys ?? noite.resumo?.taxas.total)}{noite.resumo?.descontoBoys != null && noite.resumo.descontoBoys !== noite.resumo.taxas.total ? ` (Custo Taxa Boy ${dinheiro(noite.resumo.taxas.total)}; a diferença ficou no banco dos boys)` : ""}{contaNegocio ? `, na conta ${contaNegocio.nome}` : ""}.
                 {noite.resumo?.pegou > 0 && contaDinheiro && ` Os ${dinheiro(noite.resumo.pegou)} que você pegou entraram na casa, em ${contaDinheiro.nome}.`}
               </p>
               <button className="botao principal largo" onClick={() => mandarNoWhatsApp(textoFechamento(noite, conta, acum, cfg))}>📲 Mandar resumo no WhatsApp</button>
@@ -520,7 +520,7 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contaDi
         <Buscar aBuscar={acum.aBuscar} buscas={buscas} contas={contasCasa} aoSalvar={salvarBusca} aoExcluir={excluirBusca} aoFechar={() => setFolha(null)} />
       )}
       {lidos && <PedidosLidos lidos={lidos} pedidos={pedidos} cfg={cfg} aoAdicionar={adicionarLidos} aoFechar={() => setLidos(null)} />}
-      {folha === 'ajustes' && <AjustesVendas cfg={cfg} aoSalvar={salvarAjustes} aoFechar={() => setFolha(null)} />}
+      {folha === 'ajustes' && <AjustesVendas cfg={cfg} contas={contasNegocio} contaVendas={contaNegocio} aoSalvar={salvarAjustes} aoFechar={() => setFolha(null)} />}
     </div>
   )
 }
@@ -977,7 +977,9 @@ const CAMPOS_AJUSTE = [
   ['aBuscarInicial', 'Já tinha a receber do Renan antes do app'],
 ]
 
-function AjustesVendas({ cfg, aoSalvar, aoFechar }) {
+function AjustesVendas({ cfg, contas = [], contaVendas, aoSalvar, aoFechar }) {
+  const [contaV, setContaV] = useState(contaVendas?.id || '')
+  const [contaC, setContaC] = useState(cfg.contaCompras || contas.find((c) => c.id !== contaVendas?.id)?.id || contaVendas?.id || '')
   const [v, setV] = useState(() => Object.fromEntries(CAMPOS_AJUSTE.map(([k]) => [k, numero(cfg[k]) === '0,00' ? '' : (cfg[k] < 0 ? '-' : '') + numero(cfg[k])])))
   const [taxas, setTaxas] = useState(cfg.taxas.map((t) => numero(t).replace(/,00$/, '')).join(' '))
   function enviar(e) {
@@ -990,6 +992,8 @@ function AjustesVendas({ cfg, aoSalvar, aoFechar }) {
     }
     novo.taxas = taxas.split(/[;\s]+/).map((t) => lerNumero(t.replace(/,$/, ''))).filter((n) => n > 0)
     if (!novo.taxas.length) novo.taxas = cfg.taxas
+    if (contaV) novo.contaVendas = contaV
+    if (contaC) novo.contaCompras = contaC
     aoSalvar(novo)
   }
   return (
@@ -1006,6 +1010,27 @@ function AjustesVendas({ cfg, aoSalvar, aoFechar }) {
           <span>Custo Taxa Boy (botões rápidos, separe com espaço)</span>
           <input value={taxas} onChange={(e) => setTaxas(e.target.value)} placeholder="4 6 7 8" />
         </label>
+        {contas.length > 1 && (
+          <>
+            <label className="campo">
+              <span>Conta das vendas da noite (onde entram as vendas e sai o Custo Taxa Boy)</span>
+              <select value={contaV} onChange={(e) => setContaV(e.target.value)}>
+                {contas.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nome}</option>
+                ))}
+              </select>
+            </label>
+            <label className="campo">
+              <span>Conta das compras de insumos (capital de giro)</span>
+              <select value={contaC} onChange={(e) => setContaC(e.target.value)}>
+                {contas.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nome}</option>
+                ))}
+              </select>
+            </label>
+            <p className="nota">Noites já fechadas continuam na conta antiga: reabra e feche de novo para mudar.</p>
+          </>
+        )}
         <button className="botao principal">Salvar ajustes</button>
       </form>
     </Folha>

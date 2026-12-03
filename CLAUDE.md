@@ -161,7 +161,11 @@ Decisões do Julio (15/11/2026):
    (não duplicar na Casa) e repor o fundo até R$ 1.000 toda quarta (repasse do iFood) com "Retirada / mover" de Caixa Benjoca → Caixa.
    Código: a folha do negócio agora aceita destino em outra conta do negócio (`destinos` = contas da casa + do negócio; entre contas do
    negócio não é retirada, `ehRetirada` continua só negócio→casa); o Início do negócio mostra o saldo de cada conta do negócio quando há mais de uma.
-   As noites fechadas continuam usando `contasNegocio[0]` (ordem): a Caixa Benjoca deve continuar primeiro.
+   03/12/2026: a noite de 02/12 caiu na conta "CAIXA capital giro Benjoca" (era a `contasNegocio[0]`). Agora o Painel escolhe
+   `contaVendas` (cfg.contaVendas → conta chamada "Caixa Benjoca" → primeira) para Vendas/Recebi e `contaCompras` (cfg.contaCompras → outra conta
+   do negócio) para a Produção/Estoque; os dois aparecem em Ajustes das vendas quando há mais de uma conta do negócio.
+   A despesa "Entregas" da noite agora vale `resumo.descontoBoys` (o que saiu de fato do dinheiro da noite, regra do menor valor), não o Custo cheio.
+   Ele explicou: a taxa dos boys é descontada da noite e nem passa pela mão dele (a receita da noite é bruta; a despesa a desconta).
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
 **Checkup de 15/11/2026:** todas as telas testadas na demo (casa e negócio), API real e demo com as mesmas funções.
