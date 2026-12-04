@@ -354,7 +354,7 @@ function Detalhamento({ noites, lancamentos, producao, catPorId, cfg, periodo })
           </p>
           <div className="pagina-pautada fechamento">
             <L t="iFood bruto" v={d.ifoodBruto} sub={d.pagoEntrega ? `${dinheiro(d.pagoEntrega)} pagos na entrega` : null} />
-            <L t={`Taxas do iFood (${numero(cfg.comissao)}%)`} v={d.comissao} neg />
+            <L t="Taxas do iFood (comissão)" v={d.comissao} neg />
             <L t="iFood líquido" v={d.ifoodLiquido} forte />
             <L t="Custo de produção (iFood)" v={d.custoIfood} neg />
             <L t="Vendas diretas (pizzaria)" v={d.diretas} />

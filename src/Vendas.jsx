@@ -4,7 +4,7 @@ import Folha from './Folha.jsx'
 import { Seta } from './Icones.jsx'
 import {
   SABOR, POTES, BROWNIES, CARDAPIO, ITEM, configNegocio, contaNoite, acumulados, faltaNoPedido, resumoPedido,
-  valorPedido, noiteDeHoje, somarDias, lancamentosDaNoite, textoFechamento, mandarNoWhatsApp,
+  valorPedido, noiteDeHoje, somarDias, lancamentosDaNoite, textoFechamento, mandarNoWhatsApp, ehTarde, rotuloComissao,
 } from './vendas.js'
 import { custoPorSabor, detalhamento } from './negocio.js'
 import { prepararImagem, contextoPedidos, pedidosDaLeitura } from './imagens.js'
@@ -125,13 +125,29 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contasN
   }, [producao, conta, noite, fechada, cfg])
 
   // ---------- Pedidos ----------
+  // Loja da tarde (04/12/2026): os pedidos novos vão para o turno escolhido aqui (lembrado no aparelho)
+  const [turnoNovo, setTurnoNovoEstado] = useState(() => {
+    try {
+      return localStorage.getItem('caderneta:turno-pedido') === 'tarde' ? 'tarde' : 'noite'
+    } catch {
+      return 'noite'
+    }
+  })
+  function setTurnoNovo(t) {
+    setTurnoNovoEstado(t)
+    try {
+      localStorage.setItem('caderneta:turno-pedido', t)
+    } catch {}
+  }
+  const comTurno = (p) => (turnoNovo === 'tarde' ? { ...p, turno: 'tarde', taxa: 0, pago_entrega: 0 } : p)
+
   async function anotarCliente(e) {
     e.preventDefault()
     const cliente = novoNome.trim()
     if (!cliente) return
     try {
       const noite_id = await garantirNoite()
-      const p = await api.salvarPedido({ familia_id: familia.id, noite_id, cliente, linhas: [], pago_entrega: 0, taxa: null })
+      const p = await api.salvarPedido(comTurno({ familia_id: familia.id, noite_id, cliente, linhas: [], pago_entrega: 0, taxa: null }))
       setPedidos((l) => [...l, p])
       setNovoNome('')
     } catch (e) {
@@ -175,14 +191,14 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contasN
         const salvo = await api.salvarPedido(
           rapido
             ? { id: rapido.id, cliente: rapido.cliente, linhas: p.linhas, pago_entrega: pago, taxa: rapido.taxa ?? null }
-            : { familia_id: familia.id, noite_id, cliente: p.cliente, linhas: p.linhas, pago_entrega: pago, taxa: null }
+            : comTurno({ familia_id: familia.id, noite_id, cliente: p.cliente, linhas: p.linhas, pago_entrega: pago, taxa: null })
         )
         atuais = rapido ? atuais.map((x) => (x.id === salvo.id ? salvo : x)) : [...atuais, salvo]
         n++
       }
       setPedidos(atuais)
       setLidos(null)
-      aviso(`${n} ${n === 1 ? 'pedido anotado' : 'pedidos anotados'}. Falta só a taxa do boy.`)
+      aviso(`${n} ${n === 1 ? 'pedido anotado' : 'pedidos anotados'}.${turnoNovo === 'tarde' ? '' : ' Falta só a taxa do boy.'}`)
     } catch (err) {
       aviso(textoErro(err))
     }
@@ -350,6 +366,15 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contasN
 
           <Bloco n="2" titulo="Pedidos do iFood" total={pedidos.length ? `${pedidos.length} · ${dinheiro(conta.ifood.valor)}` : ''}>
             {!fechada && (
+              <div className="segmento turno-pedido" role="group" aria-label="Turno dos pedidos novos">
+                <button type="button" aria-pressed={turnoNovo === 'noite'} onClick={() => setTurnoNovo('noite')}>🌙 Noite (boys)</button>
+                <button type="button" aria-pressed={turnoNovo === 'tarde'} onClick={() => setTurnoNovo('tarde')}>☀️ Loja da tarde</button>
+              </div>
+            )}
+            {!fechada && turnoNovo === 'tarde' && (
+              <p className="nota">Pedidos da tarde: entrega do iFood (o cliente paga), comissão de {numero(cfg.comissaoTarde)}%, sem boy.</p>
+            )}
+            {!fechada && (
               <form className="anotar-cliente" onSubmit={anotarCliente}>
                 <input
                   value={novoNome}
@@ -378,7 +403,7 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contasN
                   return (
                     <li key={p.id}>
                       <button className={'linha' + (falta.length ? ' pedido-falta' : '')} onClick={() => setEditando(p)} disabled={fechada}>
-                        <span className="emoji" aria-hidden="true">{falta.length ? '✏️' : '🛍️'}</span>
+                        <span className="emoji" aria-hidden="true">{falta.length ? '✏️' : ehTarde(p) ? '☀️' : '🛍️'}</span>
                         <span className="linha-texto">
                           <span className="linha-titulo">{p.cliente || 'Sem nome'}</span>
                           <span className="linha-detalhe">
@@ -390,8 +415,14 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contasN
                         <span className="valores-producao">
                           <span className="linha-valor">{p.linhas?.length ? dinheiro(valorPedido(p, cfg)) : '—'}</span>
                           <span className="sub-valor">
-                            {+p.pago_entrega > 0 && 'pago na entrega · '}
-                            {p.taxa === null || p.taxa === undefined ? 'boy ?' : +p.taxa ? 'boy ' + dinheiro(p.taxa) : 'sem taxa'}
+                            {ehTarde(p) ? (
+                              'tarde · entrega iFood'
+                            ) : (
+                              <>
+                                {+p.pago_entrega > 0 && 'pago na entrega · '}
+                                {p.taxa === null || p.taxa === undefined ? 'boy ?' : +p.taxa ? 'boy ' + dinheiro(p.taxa) : 'sem taxa'}
+                              </>
+                            )}
                           </span>
                         </span>
                       </button>
@@ -438,7 +469,7 @@ export default function Vendas({ api, familia, categorias, contaNegocio, contasN
               <p className="nota">A conta da pizzaria fica certa depois que você anotar o que sobrou (passo 4).</p>
             )}
             <Fechamento conta={conta} cfg={cfg} />
-            {lucroNoite && <LucroNoite d={lucroNoite} fechada={fechada} cfg={cfg} />}
+            {lucroNoite && <LucroNoite d={lucroNoite} fechada={fechada} cfg={cfg} conta={fechada ? noite.resumo : conta} />}
 
             <div className="pegou">
               <p className="rotulo-pegou">Quanto você pegou agora em dinheiro?</p>
@@ -685,14 +716,14 @@ function PedidosLidos({ lidos, pedidos, cfg, aoAdicionar, aoFechar }) {
   )
 }
 
-function LucroNoite({ d, fechada, cfg }) {
+function LucroNoite({ d, fechada, cfg, conta }) {
   const custo = d.custoIfood + d.custoDiretas
   return (
     <div className="lucro-noite">
       <p className="rotulo-grupo">{fechada ? 'Custo e lucro da noite' : 'Custo e lucro da noite (prévia)'}</p>
       <div className="pagina-pautada fechamento">
         <p className="linha-conta"><span>Faturamento<small>iFood {dinheiro(d.ifoodBruto)} + pizzaria {dinheiro(d.diretas)}</small></span><strong>{dinheiro(d.faturamento)}</strong></p>
-        <p className="linha-conta"><span>Taxas do iFood ({numero(cfg.comissao)}%)</span><strong className="tinta-vermelha">− {dinheiro(d.comissao)}</strong></p>
+        <p className="linha-conta"><span>Taxas do iFood ({rotuloComissao(conta, cfg)})</span><strong className="tinta-vermelha">− {dinheiro(d.comissao)}</strong></p>
         <p className="linha-conta"><span>Custo de produção<small>{d.potes} potes e {d.brownies} brownies · iFood {dinheiro(d.custoIfood)}, pizzaria {dinheiro(d.custoDiretas)}</small></span><strong className="tinta-vermelha">− {dinheiro(custo)}</strong></p>
         <p className="linha-conta"><span>Taxa Boy<small>o menor entre Realizado e Custo</small></span><strong className="tinta-vermelha">− {dinheiro(d.taxasBoys)}</strong></p>
         <p className="linha-conta destaque">
@@ -764,7 +795,7 @@ function Fechamento({ conta, cfg }) {
       </p>
       {conta.ifood.pedidos > 0 && (
         <p className="nota nota-ifood">
-          iFood pago pelo app: {dinheiro(conta.ifood.online)}. Comissão estimada da noite: {dinheiro(conta.ifood.comissao)} ({numero(cfg.comissao)}% de {dinheiro(conta.ifood.valor)}). Esse dinheiro chega no repasse de quarta.
+          iFood pago pelo app: {dinheiro(conta.ifood.online)}. Comissão estimada: {dinheiro(conta.ifood.comissao)} ({rotuloComissao(conta, cfg)} de {dinheiro(conta.ifood.valor)}).{conta.ifood.tarde?.pedidos ? ` Loja da tarde: ${conta.ifood.tarde.pedidos} ${conta.ifood.tarde.pedidos === 1 ? 'pedido' : 'pedidos'}, ${dinheiro(conta.ifood.tarde.valor)}.` : ''} Esse dinheiro chega no repasse de quarta.
         </p>
       )}
     </div>
@@ -776,6 +807,8 @@ function Fechamento({ conta, cfg }) {
 function EditarPedido({ pedido, cfg, aoSalvar, aoExcluir, aoFechar }) {
   const [cliente, setCliente] = useState(pedido.cliente || '')
   const [linhas, setLinhas] = useState(() => (pedido.linhas || []).map((l) => ({ ...l, sabores: { ...l.sabores } })))
+  const [turno, setTurno] = useState(ehTarde(pedido) ? 'tarde' : 'noite')
+  const tarde = turno === 'tarde'
   const [taxa, setTaxa] = useState(pedido.taxa === undefined ? null : pedido.taxa)
   const [outraTaxa, setOutraTaxa] = useState(pedido.taxa !== null && pedido.taxa !== undefined && !cfg.taxas.includes(+pedido.taxa) && +pedido.taxa !== 0 ? numero(pedido.taxa) : '')
   const [naEntrega, setNaEntrega] = useState(+pedido.pago_entrega > 0)
@@ -783,14 +816,16 @@ function EditarPedido({ pedido, cfg, aoSalvar, aoExcluir, aoFechar }) {
   const [pausados, setPausados] = useState(false)
   const [confirmarExcluir, setConfirmarExcluir] = useState(false)
 
-  const rascunho = { ...pedido, cliente, linhas, taxa }
+  const rascunho = { ...pedido, cliente, linhas, taxa, turno }
   const valor = valorPedido(rascunho, cfg)
   const falta = faltaNoPedido(rascunho)
 
   function enviar(e) {
     e.preventDefault()
-    const pago = naEntrega ? (lerNumero(valorEntrega) ?? valor) : 0
-    aoSalvar({ id: pedido.id, cliente: cliente.trim(), linhas, taxa, pago_entrega: pago })
+    const pago = !tarde && naEntrega ? (lerNumero(valorEntrega) ?? valor) : 0
+    // Só manda o turno quando é da tarde ou o pedido já tinha (não quebra antes do SQL 10)
+    const extra = tarde || pedido.turno ? { turno } : {}
+    aoSalvar({ id: pedido.id, cliente: cliente.trim(), linhas, taxa: tarde ? 0 : taxa, pago_entrega: pago, ...extra })
   }
 
   const ativos = CARDAPIO.filter((c) => c.ativo)
@@ -803,6 +838,10 @@ function EditarPedido({ pedido, cfg, aoSalvar, aoExcluir, aoFechar }) {
           <span>Cliente</span>
           <input value={cliente} onChange={(e) => setCliente(e.target.value)} autoCapitalize="words" />
         </label>
+        <div className="segmento turno-pedido" role="group" aria-label="Turno do pedido">
+          <button type="button" aria-pressed={!tarde} onClick={() => setTurno('noite')}>🌙 Noite (boys)</button>
+          <button type="button" aria-pressed={tarde} onClick={() => setTurno('tarde')}>☀️ Loja da tarde</button>
+        </div>
 
         <div className="campo">
           <span>O que pediu</span>
@@ -850,6 +889,7 @@ function EditarPedido({ pedido, cfg, aoSalvar, aoExcluir, aoFechar }) {
           </div>
         </div>
 
+        {!tarde && (<>
         <div className="campo">
           <span>Taxa do boy</span>
           <div className="fichas">
@@ -884,6 +924,8 @@ function EditarPedido({ pedido, cfg, aoSalvar, aoExcluir, aoFechar }) {
             <input inputMode="decimal" value={valorEntrega} placeholder={numero(valor)} onChange={(e) => setValorEntrega(e.target.value)} />
           </label>
         )}
+        </>)}
+        {tarde && <p className="nota">Loja da tarde: entrega feita pelo iFood (o cliente paga a entrega), comissão de {numero(cfg.comissaoTarde)}%. Não tem boy nem Taxa Boy Realizado.</p>}
 
         <div className="faixa-custo">
           <span>Valor do pedido</span>
@@ -964,7 +1006,8 @@ function Buscar({ aBuscar, buscas, contas = [], aoSalvar, aoExcluir, aoFechar })
 // ---------------- Ajustes das vendas ----------------
 
 const CAMPOS_AJUSTE = [
-  ['comissao', 'Comissão do iFood (%)'],
+  ['comissao', 'Comissão do iFood (%) — noite'],
+  ['comissaoTarde', 'Comissão do iFood (%) — loja da tarde'],
   ['poteIfood', 'Pote avulso no iFood'],
   ['brownieIfood', 'Brownie avulso no iFood'],
   ['ovomaltineIfood', 'Brownie especial (Ovomaltine ou Nutella) no iFood'],

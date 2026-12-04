@@ -35,6 +35,7 @@ export const ITEM = Object.fromEntries(CARDAPIO.map((c) => [c.id, c]))
 
 export const CONFIG_PADRAO = {
   comissao: 15.5, // % do iFood sobre o pedido (o Julio usa sempre 15,5)
+  comissaoTarde: 27, // % do iFood na loja da tarde (entrega do iFood, paga pelo cliente) — valor a confirmar com o Julio
   poteIfood: 19.99, // pote avulso no iFood
   brownieIfood: 12, // brownie avulso no iFood
   ovomaltineIfood: 13.99, // brownie especial (Ovomaltine ou Nutella) avulso no iFood
@@ -103,12 +104,15 @@ export function linhaOk(l) {
   return deTipo(l.sabores, 'pote') === it.potes && deTipo(l.sabores, 'brownie') === it.brownies
 }
 
+// Pedido da loja da tarde (04/12/2026): comissão maior, entrega do iFood (o cliente paga), sem boy e sem Taxa Boy Realizado
+export const ehTarde = (p) => p?.turno === 'tarde'
+
 // O que falta anotar no pedido (vazio = completo)
 export function faltaNoPedido(p) {
   const f = []
   if (!p.linhas?.length) f.push('o que pediu')
   else if (!p.linhas.every(linhaOk)) f.push('os sabores')
-  if (p.taxa === null || p.taxa === undefined) f.push('a taxa do boy')
+  if (!ehTarde(p) && (p.taxa === null || p.taxa === undefined)) f.push('a taxa do boy')
   return f
 }
 
@@ -136,9 +140,21 @@ export function contaNoite(noite, pedidos, cfg) {
   let pagoEntrega = 0
   let potesPagos = 0
   let taxasPedidos = 0
+  let comissao = 0
+  const tarde = { pedidos: 0, valor: 0, comissao: 0 }
   for (const p of pedidos) {
     for (const [s, n] of Object.entries(unidadesPedido(p))) ifoodUn[s] = (ifoodUn[s] || 0) + n
-    valorIfood += valorPedido(p, cfg)
+    const v = valorPedido(p, cfg)
+    valorIfood += v
+    if (ehTarde(p)) {
+      const c = (v * (+cfg.comissaoTarde || cfg.comissao)) / 100
+      comissao += c
+      tarde.pedidos++
+      tarde.valor += v
+      tarde.comissao += c
+      continue
+    }
+    comissao += (v * cfg.comissao) / 100
     pagoEntrega += +p.pago_entrega || 0
     potesPagos += potesPagosPedido(p)
     taxasPedidos += +p.taxa || 0
@@ -181,13 +197,14 @@ export function contaNoite(noite, pedidos, cfg) {
       total: soma(ifoodUn),
       potesPagos,
       valor: r2(valorIfood),
-      comissao: r2((valorIfood * cfg.comissao) / 100),
+      comissao: r2(comissao),
+      tarde: { pedidos: tarde.pedidos, valor: r2(tarde.valor), comissao: r2(tarde.comissao) },
       pagoEntrega: r2(pagoEntrega),
       online: r2(valorIfood - pagoEntrega),
     },
     pizzaria: { unidades: pizzariaUn, potes: pizzariaPotes, brownies: pizzariaBrownies, valor: valorPizzaria, negativos },
     reserva: { ifood: reservaIfood, pizzaria: reservaPizzaria, total: reserva },
-    taxas: { pedidos: r2(taxasPedidos), extras, total: taxas, entregas: pedidos.filter((p) => +p.taxa > 0).length + extras.length },
+    taxas: { pedidos: r2(taxasPedidos), extras, total: taxas, entregas: pedidos.filter((p) => !ehTarde(p) && +p.taxa > 0).length + extras.length },
     emMao,
     saldoBoys: r2(reserva - taxas), // banco dos boys da noite = Realizado − Custo
     descontoBoys,
@@ -254,6 +271,12 @@ export function lancamentosDaNoite(noite, conta, categorias, userId, contaDinhei
   return l
 }
 
+// "15,5%" ou "15,5% noite · 27% tarde" quando teve loja da tarde
+export function rotuloComissao(conta, cfg) {
+  const f = (v) => String(v).replace('.', ',') + '%'
+  return conta?.ifood?.tarde?.pedidos ? `${f(cfg.comissao)} noite · ${f(cfg.comissaoTarde)} tarde` : f(cfg.comissao)
+}
+
 // Texto do fechamento para mandar no WhatsApp (pedido do Julio, 16/11/2026): resumo da noite e o que saiu em cada frente
 export function textoFechamento(noite, conta, acum, cfg) {
   const R = (v) => 'R$ ' + (+v || 0).toFixed(2).replace('.', ',')
@@ -275,7 +298,8 @@ export function textoFechamento(noite, conta, acum, cfg) {
   t.push(`🛵 *iFood* — ${conta.ifood.pedidos} ${conta.ifood.pedidos === 1 ? 'pedido' : 'pedidos'}, ${pl(qtd(ifu, 'pote'), 'pote')} e ${pl(qtd(ifu, 'brownie'), 'brownie')}`)
   t.push(lista(ifu))
   t.push(`  Total ${R(conta.ifood.valor)} (pelo app ${R(conta.ifood.online)}, na entrega ${R(conta.ifood.pagoEntrega)})`)
-  t.push(`  Comissão ${String(cfg.comissao).replace('.', ',')}%: −${R(conta.ifood.comissao)}`)
+  if (conta.ifood.tarde?.pedidos) t.push(`  ☀️ Loja da tarde: ${pl(conta.ifood.tarde.pedidos, 'pedido')}, ${R(conta.ifood.tarde.valor)} (entrega do iFood)`)
+  t.push(`  Comissão ${rotuloComissao(conta, cfg)}: −${R(conta.ifood.comissao)}`)
   t.push('')
   t.push(`🍕 *Pizzaria* — ${pl(pz.potes, 'pote')} e ${pl(pz.brownies, 'brownie')}`)
   t.push(lista(pz.unidades))
