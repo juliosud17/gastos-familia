@@ -13,13 +13,18 @@ const PISTAS = {
   'brownie-doce-de-leite': ['doce de leite'],
   'brownie-ninho': ['ninho'],
   'brownie-ovomaltine': ['ovomaltine'],
+  'brownie-nutella': ['nutella'],
 }
+// Palavras que NÃO podem estar no nome (o "Brownie Ninho c/ Nutella" não é o de Nutella puro)
+const PISTAS_NAO = { 'brownie-nutella': ['ninho'] }
 
 // Qual produto da Produção corresponde a cada sabor da noite
 export function produtoDoSabor(produtos) {
   const r = {}
   for (const s of SABORES) {
-    const p = produtos.find((x) => x.tipo === s.tipo && PISTAS[s.id].some((k) => norm(x.nome).includes(k)))
+    const p = produtos.find(
+      (x) => x.tipo === s.tipo && PISTAS[s.id].some((k) => norm(x.nome).includes(k)) && !(PISTAS_NAO[s.id] || []).some((k) => norm(x.nome).includes(k))
+    )
     if (p) r[s.id] = p.id
   }
   return r

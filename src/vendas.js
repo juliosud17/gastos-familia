@@ -9,12 +9,15 @@ export const SABORES = [
   { id: 'brownie-brigadeiro', tipo: 'brownie', nome: 'Brigadeiro', letra: 'B' },
   { id: 'brownie-doce-de-leite', tipo: 'brownie', nome: 'Doce de leite', letra: 'DL' },
   { id: 'brownie-ninho', tipo: 'brownie', nome: 'Ninho c/ Nutella', letra: 'NN' },
-  { id: 'brownie-ovomaltine', tipo: 'brownie', nome: 'Ovomaltine', letra: 'Ov' },
+  { id: 'brownie-ovomaltine', tipo: 'brownie', nome: 'Ovomaltine', letra: 'Ov', especial: true },
+  { id: 'brownie-nutella', tipo: 'brownie', nome: 'Nutella', letra: 'Nu', especial: true }, // novo em 04/12/2026
 ]
 export const SABOR = Object.fromEntries(SABORES.map((s) => [s.id, s]))
 export const POTES = SABORES.filter((s) => s.tipo === 'pote')
 export const BROWNIES = SABORES.filter((s) => s.tipo === 'brownie')
-const OVO = 'brownie-ovomaltine'
+// Brownies especiais (Ovomaltine e Nutella, 04/12/2026): mais caros no iFood (avulso e a mais no combo) e na pizzaria
+const ESPECIAIS = SABORES.filter((s) => s.especial).map((s) => s.id)
+const especiais = (sabores) => ESPECIAIS.reduce((t, id) => t + (+sabores?.[id] || 0), 0)
 
 // Cardápio do iFood (prints de 15/11/2026). potes/brownies = unidades que saem da caixa, já com as grátis.
 // potesPagos = potes que entram na reserva dos boys (os grátis não contam).
@@ -34,11 +37,12 @@ export const CONFIG_PADRAO = {
   comissao: 15.5, // % do iFood sobre o pedido (o Julio usa sempre 15,5)
   poteIfood: 19.99, // pote avulso no iFood
   brownieIfood: 12, // brownie avulso no iFood
-  ovomaltineIfood: 13.99, // brownie de Ovomaltine avulso no iFood
-  ovomaltineExtra: 1.99, // a mais por Ovomaltine dentro de combo
+  ovomaltineIfood: 13.99, // brownie especial (Ovomaltine ou Nutella) avulso no iFood
+  ovomaltineExtra: 1.99, // a mais por brownie especial dentro de combo
   reservaPoteIfood: 2.52, // (19,99 − 17) − 15,5% → vai para as taxas dos boys
   potePizzaria: 16,
   browniePizzaria: 10,
+  brownieEspecialPizzaria: 12, // Ovomaltine e Nutella na pizzaria (venda direta 10 + 2 dos boys), a confirmar com o Julio
   reservaPizzaria: 2, // por unidade vendida na pizzaria
   taxas: [4, 6, 7, 8],
   bancoBoysInicial: 0, // Realizado − Custo acumulado antes do app
@@ -73,7 +77,7 @@ export function unidadesPedido(p) {
 export function valorLinha(l, cfg) {
   const it = ITEM[l.item]
   if (!it) return 0
-  const ovo = +l.sabores?.[OVO] || 0
+  const ovo = especiais(l.sabores)
   if (it.avulso === 'pote') return deTipo(l.sabores, 'pote') * cfg.poteIfood
   if (it.avulso === 'brownie') return (deTipo(l.sabores, 'brownie') - ovo) * cfg.brownieIfood + ovo * cfg.ovomaltineIfood
   return it.preco + ovo * cfg.ovomaltineExtra
@@ -150,7 +154,12 @@ export function contaNoite(noite, pedidos, cfg) {
   }
   const pizzariaPotes = deTipo(pizzariaUn, 'pote')
   const pizzariaBrownies = deTipo(pizzariaUn, 'brownie')
-  const valorPizzaria = r2(pizzariaPotes * cfg.potePizzaria + pizzariaBrownies * cfg.browniePizzaria)
+  const pizzariaEspeciais = especiais(pizzariaUn)
+  const valorPizzaria = r2(
+    pizzariaPotes * cfg.potePizzaria +
+      (pizzariaBrownies - pizzariaEspeciais) * cfg.browniePizzaria +
+      pizzariaEspeciais * (+cfg.brownieEspecialPizzaria || cfg.browniePizzaria)
+  )
 
   const reservaIfood = r2(potesPagos * cfg.reservaPoteIfood)
   const reservaPizzaria = r2((pizzariaPotes + pizzariaBrownies) * cfg.reservaPizzaria)

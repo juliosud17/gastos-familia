@@ -821,7 +821,7 @@ function EditarPedido({ pedido, cfg, aoSalvar, aoExcluir, aoFechar }) {
                     {it.potes > 0 && <span className={contagem('pote') === it.potes ? 'tinta-verde' : ''}>potes {contagem('pote')} de {it.potes}</span>}
                     {it.potes > 0 && it.brownies > 0 && ' · '}
                     {it.brownies > 0 && <span className={contagem('brownie') === it.brownies ? 'tinta-verde' : ''}>brownies {contagem('brownie')} de {it.brownies}</span>}
-                    {it.brownies > 0 && ` · Ovomaltine + ${numero(cfg.ovomaltineExtra)}`}
+                    {it.brownies > 0 && ` · Ovomaltine ou Nutella + ${numero(cfg.ovomaltineExtra)}`}
                   </p>
                 )}
                 <Contadores
@@ -967,11 +967,12 @@ const CAMPOS_AJUSTE = [
   ['comissao', 'Comissão do iFood (%)'],
   ['poteIfood', 'Pote avulso no iFood'],
   ['brownieIfood', 'Brownie avulso no iFood'],
-  ['ovomaltineIfood', 'Brownie de Ovomaltine no iFood'],
-  ['ovomaltineExtra', 'Ovomaltine a mais no combo'],
+  ['ovomaltineIfood', 'Brownie especial (Ovomaltine ou Nutella) no iFood'],
+  ['ovomaltineExtra', 'Brownie especial a mais no combo'],
   ['reservaPoteIfood', 'Taxa Boy Realizado por pote do iFood'],
   ['potePizzaria', 'Pote na pizzaria'],
   ['browniePizzaria', 'Brownie na pizzaria'],
+  ['brownieEspecialPizzaria', 'Brownie especial (Ovomaltine ou Nutella) na pizzaria'],
   ['reservaPizzaria', 'Taxa Boy Realizado por unidade na pizzaria'],
   ['bancoBoysInicial', 'Banco dos boys antes do app (pode ser negativo)'],
   ['aBuscarInicial', 'Já tinha a receber do Renan antes do app'],
