@@ -42,7 +42,7 @@ export const CONFIG_PADRAO = {
   reservaPoteIfood: 2.52, // (19,99 − 17) − 15,5% → vai para as taxas dos boys
   potePizzaria: 16,
   browniePizzaria: 10,
-  brownieEspecialPizzaria: 12, // Ovomaltine e Nutella na pizzaria (venda direta 10 + 2 dos boys), a confirmar com o Julio
+  brownieEspecialPizzaria: 10, // Ovomaltine e Nutella na pizzaria: igual aos outros (Julio, 04/12/2026)
   reservaPizzaria: 2, // por unidade vendida na pizzaria
   taxas: [4, 6, 7, 8],
   bancoBoysInicial: 0, // Realizado − Custo acumulado antes do app

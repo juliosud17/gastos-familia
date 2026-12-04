@@ -168,7 +168,7 @@ Decisões do Julio (15/11/2026):
    Ele explicou: a taxa dos boys é descontada da noite e nem passa pela mão dele (a receita da noite é bruta; a despesa a desconta).
 **Brownie de Nutella** (pedido do Julio, 04/12/2026): novo sabor `brownie-nutella` (letra Nu). Ovomaltine e Nutella são `especial: true`:
    avulso no iFood = `ovomaltineIfood` (13,99), +`ovomaltineExtra` (1,99) por unidade em combo (assumido igual ao Ovomaltine), na pizzaria
-   `brownieEspecialPizzaria` (padrão 12 = venda direta 10 + 2 dos boys; **a confirmar com ele**). Venda direta na Produção = 10 (ele cadastrou).
+   `brownieEspecialPizzaria` (10, igual aos outros: confirmado por ele em 04/12/2026). Venda direta na Produção = 10 (ele cadastrou).
    Ele atualizou o custo do Ovomaltine e cadastrou o produto de Nutella. `produtoDoSabor`: Nutella não pode pegar o "Ninho c/ Nutella" (`PISTAS_NAO`).
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
