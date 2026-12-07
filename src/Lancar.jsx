@@ -31,10 +31,13 @@ const TITULOS = {
   transferencia: ['Transferir entre contas', 'Transferir'],
 }
 
-export default function Lancar({ inicial, categorias, contas, destinos, escopo = 'casa', membros, eu, aoSalvar, aoExcluir, aoFechar }) {
-  const negocio = escopo === 'negocio'
-  const listaDestino = destinos || contas
+// categoriasNegocio + contasCasa (07/12/2026, parcela da moto): um gasto pode ser do negócio mesmo pago com dinheiro da casa
+export default function Lancar({ inicial, categorias, categoriasNegocio = [], contas, contasCasa = [], destinos, escopo = 'casa', membros, eu, aoSalvar, aoExcluir, aoFechar }) {
   const ed = inicial.editar
+  // Na casa: marcar "É gasto da Benjoca" leva o gasto para o caderno do negócio (sai da conta da casa, conta no lucro da Benjoca)
+  const [paraNegocio, setParaNegocio] = useState(false)
+  const negocio = escopo === 'negocio' || paraNegocio
+  const listaDestino = destinos || contas
   const ultima = lerUltimaConta()
   const contaPadrao = contas.some((c) => c.id === ultima) ? ultima : contas[0]?.id || null
 
@@ -58,14 +61,14 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
 
   const transferencia = tipo === 'transferencia'
   const despesa = tipo === 'despesa'
-  const daVez = categorias.filter((c) => c.tipo === tipo)
+  const daVez = (paraNegocio ? categoriasNegocio : categorias).filter((c) => c.tipo === tipo)
   const mercadoEscolhido = tipo === 'despesa' && !negocio && ehMercado(categorias.find((c) => c.id === categoriaId))
 
   useEffect(() => {
     if (categoriaId && !daVez.some((c) => c.id === categoriaId)) setCategoriaId(null)
     if (tipo === 'transferencia' && !destinoId) setDestinoId(listaDestino.find((c) => c.id !== contaId)?.id || null)
     if (tipo === 'transferencia' && !contas.some((c) => c.id === contaId)) setContaId(contas[0]?.id || null)
-  }, [tipo]) // eslint-disable-line
+  }, [tipo, paraNegocio]) // eslint-disable-line
 
   // Se a conta de origem virar a mesma do destino, troca o destino
   useEffect(() => {
@@ -99,7 +102,7 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
         descricao: descricao.trim() || null,
         data,
         user_id: quem,
-        escopo: ed?.escopo || escopo,
+        escopo: paraNegocio ? 'negocio' : ed?.escopo || escopo,
         ...(!ed && inicial.compromisso_id ? { compromisso_id: inicial.compromisso_id, referencia: inicial.referencia } : {}),
       })
     } catch (err) {
@@ -137,10 +140,16 @@ export default function Lancar({ inicial, categorias, contas, destinos, escopo =
           />
         </label>
 
+        {escopo === 'casa' && despesa && categoriasNegocio.length > 0 && (
+          <label className="campo-check">
+            <input type="checkbox" checked={paraNegocio} onChange={(e) => { setParaNegocio(e.target.checked); setCategoriaId(null) }} />
+            🧁 É gasto da Benjoca (paguei com dinheiro da casa)
+          </label>
+        )}
         {contas.length > 0 && (
           <EscolhaConta
             rotulo={transferencia ? (negocio ? 'Sai do caixa' : 'Sai de') : despesa ? 'Saiu de' : 'Entrou em'}
-            contas={contas}
+            contas={escopo === 'negocio' && despesa ? [...contas, ...contasCasa] : contas}
             valor={contaId}
             aoEscolher={setContaId}
             permiteNenhuma={!transferencia}

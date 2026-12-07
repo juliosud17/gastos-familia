@@ -176,6 +176,10 @@ Decisões do Julio (15/11/2026):
    (Taxa Boy Realizado). `resumo.ifood.tarde` {pedidos, valor, comissao}; `rotuloComissao`. Na aba Vendas: botões "🌙 Noite (boys)" / "☀️ Loja da tarde"
    acima do nome do cliente (lembrado em localStorage) e no pedido. O app só manda `turno` quando é tarde (não quebra antes do SQL 10).
    04/12/2026: o deploy do GitHub Pages falhou duas vezes ("Deployment failed, try again later"); o Nutella não aparecia para ele por isso.
+**Gasto da Benjoca pago com dinheiro da casa** (pedido do Julio, 07/12/2026: parcela da moto paga da conta pessoal da esposa, estava na Casa):
+   na folha da Casa, gasto, aparece "🧁 É gasto da Benjoca (paguei com dinheiro da casa)" → troca as categorias pelas do negócio e salva com
+   `escopo: 'negocio'` e a conta da casa (some dos gastos da Casa, entra no lucro da Benjoca, o saldo da conta da casa desce).
+   Na folha do negócio, o "Saiu de" de um gasto mostra também as contas da casa (`contasCasa`). Existe a categoria 🏍️ Moto no negócio.
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
 **Checkup de 15/11/2026:** todas as telas testadas na demo (casa e negócio), API real e demo com as mesmas funções.

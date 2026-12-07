@@ -459,7 +459,9 @@ export default function Painel({ api, base, recarregarBase, aoSair }) {
         <Lancar
           inicial={folha}
           categorias={categorias.filter((c) => (c.escopo || 'casa') === escopoFolha)}
+          categoriasNegocio={escopoFolha === 'casa' && contasNegocio.length ? categorias.filter((c) => c.escopo === 'negocio') : []}
           contas={escopoFolha === 'negocio' ? contasNegocio : contasCasa}
+          contasCasa={escopoFolha === 'negocio' ? contasCasa : []}
           destinos={escopoFolha === 'negocio' ? [...contasCasa, ...contasNegocio] : contasCasa}
           escopo={escopoFolha}
           membros={membros}
