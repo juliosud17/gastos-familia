@@ -13,7 +13,7 @@ Ele está migrando a gestão da Benjoca do app "Meu Bolso" (Lovable, antunesdesp
 - Supabase: projeto `gastos-familia-dados` (ref `ghbaeaxcvbnlctaqwiyh`). URL e chave pública ficam em `src/lib.js`.
   SQL Editor direto: https://supabase.com/dashboard/project/ghbaeaxcvbnlctaqwiyh/sql/new
 - Migrações ficam em `supabase/` e o **Julio roda à mão** no SQL Editor, em ordem: `schema.sql`, `02-contas.sql`, `03-a-pagar.sql`, `04-benjoca.sql` (todas já rodadas em 15/11/2026),
-  `05-vendas.sql` e `06-estoque.sql` (rodados em 15/11/2026), `07-sobrou-casa.sql` e `08-pix-renan.sql` (rodados em 16/11/2026), `09-mercado.sql` (rodado em 01/12/2026, função `ler-imagem` atualizada no mesmo dia), `10-loja-tarde.sql` (enviado em 04/12/2026).
+  `05-vendas.sql` e `06-estoque.sql` (rodados em 15/11/2026), `07-sobrou-casa.sql` e `08-pix-renan.sql` (rodados em 16/11/2026), `09-mercado.sql` (rodado em 01/12/2026, função `ler-imagem` atualizada no mesmo dia), `10-loja-tarde.sql` (rodado até 09/12/2026).
   Toda migração nova deve ser idempotente (`if not exists`, `create or replace`) e não apagar dados. Mande para ele o link do arquivo no GitHub + o link do SQL Editor.
 
 ## Stack e arquivos
@@ -172,7 +172,7 @@ Decisões do Julio (15/11/2026):
    Ele atualizou o custo do Ovomaltine e cadastrou o produto de Nutella. `produtoDoSabor`: Nutella não pode pegar o "Ninho c/ Nutella" (`PISTAS_NAO`).
 **Loja da tarde** (pedido do Julio, 04/12/2026; SQL `10-loja-tarde.sql`: `pedidos.turno` 'noite' | 'tarde'): ele vai abrir o iFood à tarde,
    com comissão maior e entrega do iFood paga pelo cliente. Os pedidos da tarde ficam na mesma noite (o "levou" do dia inclui o que vendeu à tarde).
-   `ehTarde(p)`: comissão `cfg.comissaoTarde` (padrão 27, **a confirmar com ele**), sem taxa de boy, sem pago na entrega, não entra nos potes pagos
+   `ehTarde(p)`: comissão `cfg.comissaoTarde` (padrão 27; ele ajustou para 23% nos Ajustes em 09/12/2026), sem taxa de boy, sem pago na entrega, não entra nos potes pagos
    (Taxa Boy Realizado). `resumo.ifood.tarde` {pedidos, valor, comissao}; `rotuloComissao`. Na aba Vendas: botões "🌙 Noite (boys)" / "☀️ Loja da tarde"
    acima do nome do cliente (lembrado em localStorage) e no pedido. O app só manda `turno` quando é tarde (não quebra antes do SQL 10).
    04/12/2026: o deploy do GitHub Pages falhou duas vezes ("Deployment failed, try again later"); o Nutella não aparecia para ele por isso.
