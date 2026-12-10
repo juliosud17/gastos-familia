@@ -2206,3 +2206,13 @@ body:has(.modo-negocio) {
 
 /* Turno do pedido: noite (boys) ou loja da tarde (entrega iFood), 04/12/2026 */
 .turno-pedido { margin-bottom: 8px; }
+
+/* Conferência do repasse do iFood (Relatório, 10/12/2026) */
+.lista-semanas-repasse { list-style: none; margin: 0 0 12px; padding: 0; }
+.lista-semanas-repasse li { padding: 6px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
+.lista-semanas-repasse li .nota { margin: 2px 0 0; }
+.lista-semanas-repasse li.ignorado { opacity: .55; }
+.lista-semanas-repasse li.ignorado strong { text-decoration: line-through; }
+.conferir-repasse .situacao-atrasado { color: #b3261e; }
+.conferir-repasse .situacao-pago { color: #2e7d32; }
+.conferir-repasse .link { margin-top: 4px; }

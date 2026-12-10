@@ -187,7 +187,13 @@ Decisões do Julio (15/11/2026):
    - Perdas/brindes: ele disse que **não tem perdas** (não precisa de campo).
    - Comissão da tarde: Plano Entrega = 23% + ~3,2% de pagamento online; ele vai ajustar o valor (estava 23%).
      Os 15,5% da noite também caem nos pedidos pagos na entrega (que não pagam a taxa online): diferença pequena, aberta.
-   - Abertos: mensalidade do iFood não anotada; sem conferência do repasse real × estimado; sem aviso de compra lançada em dobro.
+   - Abertos: mensalidade do iFood não anotada; sem aviso de compra lançada em dobro.
+**Conferência do repasse do iFood** (pedido do Julio, 10/12/2026): seção "Repasse do iFood" no Relatório (`src/repasse.js` + `src/ConferirRepasse.jsx`).
+   Estimado por noite fechada = `resumo.ifood.valor − pagoEntrega − comissao`, agrupado em semanas (`cfg.repasseInicioSemana`, padrão 1 = segunda;
+   ele achava quarta a terça). Repasses = entradas do negócio sem `noite_id` com categoria que tenha "ifood", desde `cfg.repasseDesde`
+   (padrão = primeira noite fechada). O recebido é encaixado nas semanas mais antigas primeiro; semana não coberta depois de `cfg.repassePrazo`
+   (10 dias após o fim) vira "⚠️ Faltou". "Caiu a mais" = repasse de antes do app (botão "É de antes do app" → `cfg.repassesIgnorados`) ou comissão.
+   Sem SQL novo (tudo em `negocio_config`).
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
 **Checkup de 15/11/2026:** todas as telas testadas na demo (casa e negócio), API real e demo com as mesmas funções.

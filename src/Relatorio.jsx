@@ -3,6 +3,7 @@ import { dinheiro, numero, textoErro, MESES, limitesMes, lerNumero, dataCurta, c
 import { produtoDoSabor } from './estoque.js'
 import { SABOR } from './vendas.js'
 import Folha from './Folha.jsx'
+import ConferirRepasse from './ConferirRepasse.jsx'
 import { rateioCasa, numerosNegocio, situacaoMeta, projecao, ultimosMeses, separarPorMes, vinteOitoDias, lerHistorico, comHistorico, primeiroMesHistorico, detalhamento, semanasDoMes, custoPorSabor, projecaoVendas, diasDeNoites, lerApurados } from './negocio.js'
 
 const MESES_CURTOS = MESES.map((m) => m.slice(0, 3))
@@ -115,6 +116,7 @@ export default function Relatorio({ api, familia, cfg, periodo, catPorId, contaP
       {faixa && producao && (
         <Detalhamento noites={noites} lancamentos={faixa} producao={producao} catPorId={catPorId} cfg={cfg} periodo={periodo} />
       )}
+      {faixa && <ConferirRepasse noites={noites} lancamentos={faixa} catPorId={catPorId} cfg={cfg} salvar={salvarAjustes} />}
 
       <h2 className="subtitulo-relatorio">Caixa do mês</h2>
       <p className="nota">Dinheiro que entrou e saiu no caderno da Benjoca (inclui repasses do iFood e compras de insumos).</p>
