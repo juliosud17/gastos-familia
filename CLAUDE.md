@@ -180,6 +180,14 @@ Decisões do Julio (15/11/2026):
    na folha da Casa, gasto, aparece "🧁 É gasto da Benjoca (paguei com dinheiro da casa)" → troca as categorias pelas do negócio e salva com
    `escopo: 'negocio'` e a conta da casa (some dos gastos da Casa, entra no lucro da Benjoca, o saldo da conta da casa desce).
    Na folha do negócio, o "Saiu de" de um gasto mostra também as contas da casa (`contasCasa`). Existe a categoria 🏍️ Moto no negócio.
+**Checagem geral de 10/12/2026** (só análise, nada mudado no código):
+   - Potes (embalagem) estão no custo de cada pote (insumo "Potes" via receita "Pote"): compra de pote tem que ir em **Insumos**, não em Embalagens
+     (Embalagens entra nas despesas do detalhamento → duplicava). Ele **corrigiu os lançamentos** em 10/12.
+   - Kraft é o contrário: não está em receita nenhuma, mas comprado pelo "Comprei"/nota vira Insumos e some do lucro. Ainda aberto.
+   - Perdas/brindes: ele disse que **não tem perdas** (não precisa de campo).
+   - Comissão da tarde: Plano Entrega = 23% + ~3,2% de pagamento online; ele vai ajustar o valor (estava 23%).
+     Os 15,5% da noite também caem nos pedidos pagos na entrega (que não pagam a taxa online): diferença pequena, aberta.
+   - Abertos: mensalidade do iFood não anotada; sem conferência do repasse real × estimado; sem aviso de compra lançada em dobro.
 7. Desligar o Lovable (depois de 1–2 semanas usando a aba Vendas e de recontar o estoque).
 
 **Checkup de 15/11/2026:** todas as telas testadas na demo (casa e negócio), API real e demo com as mesmas funções.
